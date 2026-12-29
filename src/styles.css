@@ -86,6 +86,13 @@ button:disabled { cursor: default; }
 .brand-mark, .mini-brand > span { display: grid; place-items: center; background: var(--solar); color: #182319; box-shadow: 5px 5px 0 #d16f29; font-family: 'Chakra Petch', sans-serif; font-weight: 700; transform: rotate(-4deg); }
 .brand-lockup h1 { margin: 0; font: 700 clamp(32px, 4.4vw, 54px)/.95 'Chakra Petch', sans-serif; letter-spacing: -.03em; }
 .setup-intro { margin: 24px 0; color: #c5d0c4; font-size: 17px; line-height: 1.5; }
+.player-picker { margin-bottom: 20px; }.player-picker h2 { margin: 0 0 8px 2px; color: #b4c2b8; font-size: 14px; font-weight: 700; }
+.player-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.player-picker button { min-height: 44px; max-width: 100%; border: 1px solid rgba(248,241,214,.28); border-radius: 99px; padding: 0 18px; color: var(--ink); background: rgba(248,241,214,.07); font: inherit; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; cursor: pointer; }
+.player-picker button[aria-pressed=true] { border-color: var(--solar); background: var(--solar); color: #132018; }
+.player-picker .add-player { border-style: dashed; }
+.player-picker .remove-link { margin-top: 4px; border: 0; padding: 0 2px; background: none; color: #b4c2b8; font-size: 14px; font-weight: 400; text-decoration: underline; }
+.remove-player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }.remove-player p { flex: 1 1 260px; margin: 0; font-size: 15px; }
 .setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .setup-fields .wide { grid-column: 1 / -1; }
 .setup-fields label > span { display: block; margin: 0 0 6px 2px; color: #b4c2b8; font-size: 14px; font-weight: 700; }

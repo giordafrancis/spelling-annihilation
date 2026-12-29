@@ -1,5 +1,6 @@
 import type { RivalId } from './game/bot'
 import type { WordListId } from './game/types'
+import { profileKey } from './profiles'
 
 export interface Settings {
   name: string
@@ -10,13 +11,13 @@ export interface Settings {
   extraLetters: boolean
 }
 
-const KEY = 'spelling-annihilation-settings-v1'
+export const SETTINGS_KEY = 'spelling-annihilation-settings-v1'
 const DEFAULTS: Settings = { name: '', wordList: 'mixed', customWords: '', rival: 'gentle', flashScale: 1, extraLetters: false }
 
-export function loadSettings(): Settings {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return DEFAULTS }
+export function loadSettings(profile = ''): Settings {
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(profileKey(SETTINGS_KEY, profile)) || '{}') } } catch { return DEFAULTS }
 }
 
-export function saveSettings(settings: Settings) {
-  try { localStorage.setItem(KEY, JSON.stringify(settings)) } catch { /* Settings just last for this visit. */ }
+export function saveSettings(settings: Settings, profile = '') {
+  try { localStorage.setItem(profileKey(SETTINGS_KEY, profile), JSON.stringify(settings)) } catch { /* Settings just last for this visit. */ }
 }

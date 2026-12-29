@@ -7,8 +7,10 @@ interface Props {
   question: SpellingQuestion
   /** Multiplies the time that the word stays on screen. */
   flashScale: number
-  /** Called after a mistake or a second look at the word. */
+  /** Called after a second look at the word. */
   onHelped: () => void
+  /** Called after each mistake. */
+  onMissed: () => void
   onCorrect: () => void
   onCancel: () => void
 }
@@ -25,7 +27,7 @@ function say(word: string) {
   speechSynthesis.speak(utterance)
 }
 
-export function SpellingModal({ title, question, flashScale, onHelped, onCorrect, onCancel }: Props) {
+export function SpellingModal({ title, question, flashScale, onHelped, onMissed, onCorrect, onCancel }: Props) {
   const { word, letters } = question
   const [phase, setPhase] = useState<Phase>('ready')
   /** For each space in the word, the index of the letter tile placed there. */
@@ -68,11 +70,6 @@ export function SpellingModal({ title, question, flashScale, onHelped, onCorrect
     setGood(good.map((value, index) => index === space ? false : value))
   }
 
-  const markHelped = () => {
-    setHelped(true)
-    onHelped()
-  }
-
   const close = () => {
     // Reopening flashes the word again, which is a second look.
     if (phase !== 'ready' && phase !== 'done') onHelped()
@@ -90,7 +87,8 @@ export function SpellingModal({ title, question, flashScale, onHelped, onCorrect
       return
     }
     setMistakes(mistakes + 1)
-    markHelped()
+    setHelped(true)
+    onMissed()
     if (mistakes === 0) {
       const wrongCount = right.filter((value) => !value).length
       setGood(right)
@@ -105,7 +103,8 @@ export function SpellingModal({ title, question, flashScale, onHelped, onCorrect
   }
 
   const lookAgain = () => {
-    markHelped()
+    setHelped(true)
+    onHelped()
     setMessage('')
     setPhase('ready')
   }

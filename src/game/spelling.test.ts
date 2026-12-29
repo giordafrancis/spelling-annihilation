@@ -37,6 +37,20 @@ describe('question order', () => {
     generator.finish(generator.createQuestion(1))
     expect(loadRecords()[word]).toMatchObject({ seen: 1, clean: 0, needs: 2 })
   })
+  it('saves a mistake even if the word is never finished', () => {
+    const question = new SpellingQuestionGenerator('custom', ['yacht']).createQuestion(0)
+    const generator = new SpellingQuestionGenerator('custom', ['yacht'])
+    generator.markMissed(question)
+    expect(loadRecords().yacht).toMatchObject({ clean: 0, needs: 2, box: 0 })
+    generator.finish(question)
+    expect(loadRecords().yacht).toMatchObject({ seen: 1, clean: 0, needs: 2 })
+  })
+  it('keeps each player\'s progress apart', () => {
+    const generator = new SpellingQuestionGenerator('custom', ['yacht'], 0, Math.random, 'two')
+    generator.finish(generator.createQuestion(0))
+    expect(loadRecords('two').yacht.clean).toBe(1)
+    expect(loadRecords()).toEqual({})
+  })
   it('brings a missed word back after three others', () => {
     const generator = new SpellingQuestionGenerator('year34')
     const missed = generator.createQuestion(0)

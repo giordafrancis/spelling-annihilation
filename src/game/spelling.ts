@@ -1,5 +1,6 @@
 import type { SpellingQuestion, WordListId } from './types'
 import { YEAR_3_4, YEAR_5_6 } from './words'
+import { profileKey } from '../profiles'
 
 export const WORD_LISTS: { value: WordListId; label: string }[] = [
   { value: 'mixed', label: 'Years 3 to 6, mixed' },
@@ -22,7 +23,7 @@ export interface WordRecord {
 }
 export type WordRecords = Record<string, WordRecord>
 
-const STORE_KEY = 'spelling-annihilation-records-v1'
+export const RECORDS_KEY = 'spelling-annihilation-records-v1'
 const TURNS_BEFORE_RETRY = 3
 /** Days until a word is checked again, growing each time it is right first go. */
 const REVIEW_DAYS = [1, 3, 7, 14, 30, 60]
@@ -38,12 +39,12 @@ function today() {
 export const isReviewDue = (record: WordRecord | undefined) =>
   record !== undefined && record.needs === 0 && (record.due ?? 0) <= today()
 
-export function loadRecords(): WordRecords {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') as WordRecords } catch { return {} }
+export function loadRecords(profile = ''): WordRecords {
+  try { return JSON.parse(localStorage.getItem(profileKey(RECORDS_KEY, profile)) || '{}') as WordRecords } catch { return {} }
 }
 
-function saveRecords(records: WordRecords) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(records)) } catch { /* Progress just lasts for this visit. */ }
+function saveRecords(records: WordRecords, profile: string) {
+  try { localStorage.setItem(profileKey(RECORDS_KEY, profile), JSON.stringify(records)) } catch { /* Progress just lasts for this visit. */ }
 }
 
 /** Accepts words separated by commas, spaces or new lines. */
@@ -90,14 +91,16 @@ export class SpellingQuestionGenerator {
   private lastWord = ''
   private readonly extraLetters: number
   private readonly random: () => number
+  private readonly profile: string
 
-  constructor(list: WordListId, customWords: string[] = [], extraLetters = 0, random: () => number = Math.random) {
+  constructor(list: WordListId, customWords: string[] = [], extraLetters = 0, random: () => number = Math.random, profile = '') {
+    this.profile = profile
     this.extraLetters = extraLetters
     this.random = random
     const words = wordsFor(list, customWords)
     this.words = new Set(words)
     this.tiers = buildTiers(words)
-    this.records = loadRecords()
+    this.records = loadRecords(profile)
   }
 
   createQuestion(challenge: number): SpellingQuestion {
@@ -138,6 +141,14 @@ export class SpellingQuestionGenerator {
   /** Remembered on the question, so closing and reopening it does not give a fresh start. */
   markHelped(question: SpellingQuestion) { question.helped = true }
 
+  /** Saves a mistake straight away, in case the word is never finished. */
+  markMissed(question: SpellingQuestion) {
+    this.markHelped(question)
+    const record = this.records[question.word] ?? { seen: 0, clean: 0, needs: 0 }
+    this.records[question.word] = { ...record, needs: 2, box: 0, due: today() }
+    saveRecords(this.records, this.profile)
+  }
+
   finish(question: SpellingQuestion) {
     const clean = !question.helped
     const record = this.records[question.word] ?? { seen: 0, clean: 0, needs: 0 }
@@ -158,6 +169,6 @@ export class SpellingQuestionGenerator {
     for (const [word, turns] of this.waiting) this.waiting.set(word, turns - 1)
     if (record.needs > 0) this.waiting.set(question.word, TURNS_BEFORE_RETRY)
     else this.waiting.delete(question.word)
-    saveRecords(this.records)
+    saveRecords(this.records, this.profile)
   }
 }

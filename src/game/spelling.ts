@@ -1,9 +1,10 @@
 import type { SpellingQuestion, WordListId } from './types'
-import { YEAR_3_4, YEAR_5_6 } from './words'
+import { COMMON_WORDS, YEAR_3_4, YEAR_5_6 } from './words'
 import { profileKey } from '../profiles'
 
 export const WORD_LISTS: { value: WordListId; label: string }[] = [
   { value: 'mixed', label: 'Years 3 to 6, mixed' },
+  { value: 'common', label: 'Years 1 and 2, common words' },
   { value: 'year34', label: 'Years 3 and 4' },
   { value: 'year56', label: 'Years 5 and 6' },
   { value: 'custom', label: 'My own words' },
@@ -55,6 +56,7 @@ export function parseCustomWords(text: string) {
 
 export function wordsFor(list: WordListId, customWords: string[] = []) {
   if (list === 'custom' && customWords.length) return customWords
+  if (list === 'common') return COMMON_WORDS
   return list === 'year34' ? YEAR_3_4 : list === 'year56' ? YEAR_5_6 : [...YEAR_3_4, ...YEAR_5_6]
 }
 

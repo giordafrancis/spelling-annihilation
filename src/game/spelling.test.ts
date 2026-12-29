@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildTiers, isReviewDue, loadRecords, parseCustomWords, shuffleLetters, SpellingQuestionGenerator } from './spelling'
-import { YEAR_3_4, YEAR_5_6 } from './words'
+import { COMMON_WORDS, YEAR_3_4, YEAR_5_6 } from './words'
 
 beforeEach(() => {
   const store = new Map<string, string>()
@@ -12,6 +12,11 @@ describe('spelling words', () => {
     const all = [...YEAR_3_4, ...YEAR_5_6]
     expect(new Set(all).size).toBe(all.length)
     expect(all.every((word) => /^[A-Za-z]+$/.test(word))).toBe(true)
+  })
+  it('offers the common exception words as their own list', () => {
+    expect(new Set(COMMON_WORDS).size).toBe(COMMON_WORDS.length)
+    expect(COMMON_WORDS.every((word) => /^[A-Za-z]{2,}$/.test(word))).toBe(true)
+    expect(COMMON_WORDS).toContain(new SpellingQuestionGenerator('common').createQuestion(0).word)
   })
   it('keeps every word across the four bands', () => {
     expect(buildTiers(YEAR_5_6).flat().sort()).toEqual([...YEAR_5_6].sort())

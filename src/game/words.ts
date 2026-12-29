@@ -15,3 +15,10 @@ interrupt language leisure lightning marvellous mischievous muscle necessary nei
 physical prejudice privilege profession programme pronunciation queue recognise recommend relevant restaurant rhyme rhythm sacrifice secretary
 shoulder signature sincere sincerely soldier stomach sufficient suggest symbol system temperature thorough twelfth variety vegetable vehicle
 yacht`.split(/\s+/)
+
+/** Common exception words for Years 1 and 2. The one-letter words "a" and "I" are left out, as there is nothing to rebuild. */
+export const COMMON_WORDS = `the do to today of said says are were was is his has you your they be he me she we no go so by my here there where
+love come some one once ask friend school put push pull full house our
+door floor poor because find kind mind behind child children wild climb most only both old cold gold hold told every everybody even great break
+steak pretty beautiful after fast last past father class grass pass plant path bath hour move prove improve sure sugar eye could should would who
+whole any many clothes busy people water again half money Mr Mrs parents Christmas`.split(/\s+/)

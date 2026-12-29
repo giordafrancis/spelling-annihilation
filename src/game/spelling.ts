@@ -15,11 +15,28 @@ export interface WordRecord {
   clean: number
   /** First-go successes still needed before the word stops coming back. */
   needs: number
+  /** Reviews passed in a row, which sets the gap before the next one. Missing in older saves. */
+  box?: number
+  /** Day number of the next review. Missing in older saves, which makes the word due now. */
+  due?: number
 }
 export type WordRecords = Record<string, WordRecord>
 
 const STORE_KEY = 'spelling-annihilation-records-v1'
 const TURNS_BEFORE_RETRY = 3
+/** Days until a word is checked again, growing each time it is right first go. */
+const REVIEW_DAYS = [1, 3, 7, 14, 30, 60]
+/** How often a due review is chosen over a new word. */
+const REVIEW_SHARE = .7
+
+/** Counts calendar days where the player is, so an evening word is ready the next morning. */
+function today() {
+  const now = new Date()
+  return Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000)
+}
+
+export const isReviewDue = (record: WordRecord | undefined) =>
+  record !== undefined && record.needs === 0 && (record.due ?? 0) <= today()
 
 export function loadRecords(): WordRecords {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') as WordRecords } catch { return {} }
@@ -33,6 +50,11 @@ function saveRecords(records: WordRecords) {
 export function parseCustomWords(text: string) {
   const words = text.replace(/[’‘]/g, "'").split(/[\s,;]+/).map((word) => word.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, ''))
   return [...new Set(words.filter((word) => /^[A-Za-z][A-Za-z'-]{0,16}[A-Za-z]$/.test(word)))]
+}
+
+export function wordsFor(list: WordListId, customWords: string[] = []) {
+  if (list === 'custom' && customWords.length) return customWords
+  return list === 'year34' ? YEAR_3_4 : list === 'year56' ? YEAR_5_6 : [...YEAR_3_4, ...YEAR_5_6]
 }
 
 const hardYears = new Set(YEAR_5_6)
@@ -72,8 +94,7 @@ export class SpellingQuestionGenerator {
   constructor(list: WordListId, customWords: string[] = [], extraLetters = 0, random: () => number = Math.random) {
     this.extraLetters = extraLetters
     this.random = random
-    const words = list === 'custom' && customWords.length ? customWords
-      : list === 'year34' ? YEAR_3_4 : list === 'year56' ? YEAR_5_6 : [...YEAR_3_4, ...YEAR_5_6]
+    const words = wordsFor(list, customWords)
     this.words = new Set(words)
     this.tiers = buildTiers(words)
     this.records = loadRecords()
@@ -101,6 +122,13 @@ export class SpellingQuestionGenerator {
     const tier = this.tiers[Math.max(0, Math.min(3, challenge))]
     const candidates = tier.filter(free)
     if (!candidates.length) return this.pick(tier)
+    const reviews = candidates.filter((word) => isReviewDue(this.records[word]))
+    const fresh = candidates.filter((word) => !this.records[word])
+    if (reviews.length && (!fresh.length || this.random() < REVIEW_SHARE)) {
+      const oldest = Math.min(...reviews.map((word) => this.records[word].due ?? 0))
+      return this.pick(reviews.filter((word) => (this.records[word].due ?? 0) === oldest))
+    }
+    // New words next, then whichever has been seen least.
     const fewest = Math.min(...candidates.map((word) => this.records[word]?.seen ?? 0))
     return this.pick(candidates.filter((word) => (this.records[word]?.seen ?? 0) === fewest))
   }
@@ -116,6 +144,14 @@ export class SpellingQuestionGenerator {
     record.seen += 1
     if (clean) record.clean += 1
     record.needs = clean ? Math.max(0, record.needs - 1) : 2
+    if (!clean) {
+      record.box = 0
+      record.due = today()
+    } else if (isReviewDue(record)) {
+      // Extra practice before the due day does not lengthen the gap.
+      record.box = Math.min(REVIEW_DAYS.length, (record.box ?? 0) + 1)
+      record.due = today() + REVIEW_DAYS[record.box - 1]
+    }
     this.records[question.word] = record
     this.lastWord = question.word
     this.unfinished.delete(question.challenge)

@@ -4,7 +4,7 @@ import { SpellingModal } from './components/SpellingModal'
 import { RIVALS, runBotMove, type RivalId } from './game/bot'
 import { getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, TOWER_TYPES, WORLD } from './game/config'
 import { GameEngine } from './game/engine'
-import { loadRecords, parseCustomWords, SpellingQuestionGenerator, WORD_LISTS } from './game/spelling'
+import { isReviewDue, loadRecords, parseCustomWords, SpellingQuestionGenerator, WORD_LISTS, wordsFor } from './game/spelling'
 import type { GameAction, GameSnapshot, MonsterType, PlayerProfile, SpellingQuestion, TeamId, TowerType, WordListId } from './game/types'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import './styles.css'
@@ -227,6 +227,7 @@ function HomeScreen({ settings, onChange, onStart }: { settings: Settings; onCha
   const practise = Object.keys(records).filter((word) => records[word].needs > 0).sort()
   const known = Object.values(records).filter((record) => record.clean > 0 && record.needs === 0).length
   const customCount = parseCustomWords(settings.customWords).length
+  const reviews = wordsFor(settings.wordList, parseCustomWords(settings.customWords)).filter((word) => isReviewDue(records[word])).length
   const needsWords = settings.wordList === 'custom' && customCount === 0
   return (
     <main className="setup-shell">
@@ -253,7 +254,7 @@ function HomeScreen({ settings, onChange, onStart }: { settings: Settings; onCha
         </div>
         <button className="primary-action" disabled={needsWords} onClick={onStart}>{needsWords ? 'Add some words first' : 'Start the battle'}</button>
         {(known > 0 || practise.length > 0) && <div className="progress-note">
-          <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{practise.length > 0 && ' These will come back for more practice:'}</p>
+          <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{reviews > 0 && ` ${reviews} ready to check again today.`}{practise.length > 0 && ' These will come back for more practice:'}</p>
           {practise.length > 0 && <WordChips words={practise} />}
         </div>}
       </section>

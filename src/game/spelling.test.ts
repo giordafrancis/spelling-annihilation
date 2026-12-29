@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildTiers, loadRecords, parseCustomWords, shuffleLetters, SpellingQuestionGenerator } from './spelling'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildTiers, isReviewDue, loadRecords, parseCustomWords, shuffleLetters, SpellingQuestionGenerator } from './spelling'
 import { YEAR_3_4, YEAR_5_6 } from './words'
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ describe('question order', () => {
     const { word } = generator.createQuestion(1)
     generator.markHelped(generator.createQuestion(1))
     generator.finish(generator.createQuestion(1))
-    expect(loadRecords()[word]).toEqual({ seen: 1, clean: 0, needs: 2 })
+    expect(loadRecords()[word]).toMatchObject({ seen: 1, clean: 0, needs: 2 })
   })
   it('brings a missed word back after three others', () => {
     const generator = new SpellingQuestionGenerator('year34')
@@ -53,5 +53,66 @@ describe('question order', () => {
     const generator = new SpellingQuestionGenerator('custom', ['yacht'])
     generator.finish(generator.createQuestion(0))
     expect(generator.createQuestion(3).word).toBe('yacht')
+  })
+})
+
+describe('spaced reviews', () => {
+  const KEY = 'spelling-annihilation-records-v1'
+  const day = (date: number, hour = 12) => vi.setSystemTime(new Date(2026, 0, date, hour))
+  const spell = (clean = true) => {
+    const generator = new SpellingQuestionGenerator('custom', ['yacht'])
+    const question = generator.createQuestion(0)
+    if (!clean) generator.markHelped(question)
+    generator.finish(question)
+    return loadRecords().yacht
+  }
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('waits longer each time a due word is right', () => {
+    const gaps: number[] = []
+    let date = 1
+    for (let turn = 0; turn < 7; turn += 1) {
+      day(date)
+      const before = date
+      spell()
+      while (!isReviewDue(loadRecords().yacht)) day(date += 1)
+      gaps.push(date - before)
+    }
+    expect(gaps).toEqual([1, 3, 7, 14, 30, 60, 60])
+  })
+  it('makes an evening word due the next morning', () => {
+    day(1, 20)
+    spell()
+    day(2, 7)
+    expect(isReviewDue(loadRecords().yacht)).toBe(true)
+  })
+  it('does not lengthen the gap for early practice', () => {
+    day(1)
+    const first = spell()
+    expect(spell()).toMatchObject({ box: first.box, due: first.due })
+  })
+  it('starts again after a miss, once the word has been right twice', () => {
+    day(1); spell()
+    day(2); expect(spell().box).toBe(2)
+    day(5); expect(spell(false)).toMatchObject({ box: 0, needs: 2 })
+    expect(spell()).toMatchObject({ box: 0, needs: 1 })
+    expect(spell()).toMatchObject({ box: 1, needs: 0 })
+  })
+  it('keeps older saves and treats their known words as due', () => {
+    day(1)
+    localStorage.setItem(KEY, JSON.stringify({ yacht: { seen: 4, clean: 3, needs: 0 } }))
+    expect(isReviewDue(loadRecords().yacht)).toBe(true)
+    expect(spell()).toMatchObject({ seen: 5, clean: 4, box: 1 })
+  })
+  it('prefers the longest overdue word in the band, and leaves out words not due yet', () => {
+    day(20)
+    const now = Math.round(Date.UTC(2026, 0, 20) / 86_400_000)
+    const [first, second, third] = buildTiers(YEAR_3_4)[1]
+    const record = { seen: 1, clean: 1, needs: 0, box: 1 }
+    localStorage.setItem(KEY, JSON.stringify({ [first]: { ...record, due: now }, [second]: { ...record, due: now - 5 }, [third]: { ...record, due: now + 1 } }))
+    expect(new SpellingQuestionGenerator('year34', [], 0, () => .1).createQuestion(1).word).toBe(second)
+    const fresh = new SpellingQuestionGenerator('year34', [], 0, () => .9).createQuestion(1).word
+    expect([first, second, third]).not.toContain(fresh)
   })
 })

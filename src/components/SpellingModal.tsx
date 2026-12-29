@@ -7,7 +7,9 @@ interface Props {
   question: SpellingQuestion
   /** Multiplies the time that the word stays on screen. */
   flashScale: number
-  onCorrect: (clean: boolean) => void
+  /** Called after a mistake or a second look at the word. */
+  onHelped: () => void
+  onCorrect: () => void
   onCancel: () => void
 }
 
@@ -23,7 +25,7 @@ function say(word: string) {
   speechSynthesis.speak(utterance)
 }
 
-export function SpellingModal({ title, question, flashScale, onCorrect, onCancel }: Props) {
+export function SpellingModal({ title, question, flashScale, onHelped, onCorrect, onCancel }: Props) {
   const { word, letters } = question
   const [phase, setPhase] = useState<Phase>('ready')
   /** For each space in the word, the index of the letter tile placed there. */
@@ -31,7 +33,7 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
   const [good, setGood] = useState<boolean[]>([])
   const [missed, setMissed] = useState<boolean[]>([])
   const [mistakes, setMistakes] = useState(0)
-  const [helped, setHelped] = useState(false)
+  const [helped, setHelped] = useState(question.helped ?? false)
   const [message, setMessage] = useState('')
   const onCorrectRef = useRef(onCorrect)
   useEffect(() => { onCorrectRef.current = onCorrect })
@@ -46,10 +48,10 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
       return () => window.clearTimeout(timer)
     }
     if (phase === 'done') {
-      const timer = window.setTimeout(() => onCorrectRef.current(mistakes === 0 && !helped), 750)
+      const timer = window.setTimeout(() => onCorrectRef.current(), 750)
       return () => window.clearTimeout(timer)
     }
-  }, [phase, word, flashScale, mistakes, helped])
+  }, [phase, word, flashScale])
 
   const full = slots.every((slot) => slot !== null)
 
@@ -66,17 +68,29 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
     setGood(good.map((value, index) => index === space ? false : value))
   }
 
+  const markHelped = () => {
+    setHelped(true)
+    onHelped()
+  }
+
+  const close = () => {
+    // Reopening flashes the word again, which is a second look.
+    if (phase !== 'ready' && phase !== 'done') onHelped()
+    onCancel()
+  }
+
   const check = () => {
     if (phase !== 'build' || !full) return
     const right = slots.map((slot, index) => letters[slot!] === word[index])
     if (right.every(Boolean)) {
       new Audio(assetUrl('audio/pop.mp3')).play().catch(() => undefined)
       setGood(right)
-      setMessage(mistakes === 0 && !helped ? 'Right first time!' : 'You got it!')
+      setMessage(!helped ? 'Right first time!' : 'You got it!')
       setPhase('done')
       return
     }
     setMistakes(mistakes + 1)
+    markHelped()
     if (mistakes === 0) {
       const wrongCount = right.filter((value) => !value).length
       setGood(right)
@@ -91,7 +105,7 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
   }
 
   const lookAgain = () => {
-    setHelped(true)
+    markHelped()
     setMessage('')
     setPhase('ready')
   }
@@ -99,7 +113,7 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.key === 'Escape') { onCancel(); return }
+      if (event.key === 'Escape') { close(); return }
       if (phase !== 'build') return
       if (event.key === 'Enter' && full) { event.preventDefault(); check(); return }
       if (event.key === 'Backspace') {
@@ -120,7 +134,7 @@ export function SpellingModal({ title, question, flashScale, onCorrect, onCancel
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="spelling-modal" role="dialog" aria-modal="true" aria-labelledby="question-title">
-        <button className="modal-close" onClick={onCancel} aria-label="Close and go back to the battle">×</button>
+        <button className="modal-close" onClick={close} aria-label="Close and go back to the battle">×</button>
         <h2 id="question-title">{title}</h2>
         <div className="word-window">
           {phase === 'ready' && <p className="get-ready">Eyes here…</p>}

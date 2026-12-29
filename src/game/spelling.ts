@@ -107,7 +107,11 @@ export class SpellingQuestionGenerator {
 
   private pick(words: string[]) { return words[Math.floor(this.random() * words.length)] }
 
-  finish(question: SpellingQuestion, clean: boolean) {
+  /** Remembered on the question, so closing and reopening it does not give a fresh start. */
+  markHelped(question: SpellingQuestion) { question.helped = true }
+
+  finish(question: SpellingQuestion) {
+    const clean = !question.helped
     const record = this.records[question.word] ?? { seen: 0, clean: 0, needs: 0 }
     record.seen += 1
     if (clean) record.clean += 1

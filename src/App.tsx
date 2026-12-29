@@ -162,10 +162,11 @@ export default function App({ saved }: { saved?: SavedBattle }) {
     })
   }
 
-  const finishWord = (clean: boolean) => {
+  const finishWord = () => {
     if (!pendingQuestion) return
-    generator.finish(pendingQuestion.question, clean)
-    setSpelt([...spelt, { word: pendingQuestion.question.word, clean }])
+    const { question } = pendingQuestion
+    generator.finish(question)
+    setSpelt([...spelt, { word: question.word, clean: !question.helped }])
     engine.apply(pendingQuestion.action)
     setSnapshot(engine.snapshot())
     setPendingQuestion(null)
@@ -204,7 +205,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
       </footer>
 
       {notice && <div className="toast" role="status">{notice}</div>}
-      {pendingQuestion && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.flashScale} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
+      {pendingQuestion && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.flashScale} onHelped={() => generator.markHelped(pendingQuestion.question)} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
       {snapshot.status === 'ended' && !pendingQuestion && <div className="modal-backdrop">
         <section className="spelling-modal results" role="dialog" aria-modal="true" aria-labelledby="results-title">
           <h2 id="results-title">{snapshot.winner === localTeamId ? 'Victory!' : 'Professor Byte wins this one'}</h2>

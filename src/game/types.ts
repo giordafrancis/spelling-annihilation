@@ -128,5 +128,7 @@ export interface ScheduledAction {
 export interface SpellingQuestion {
   word: string
   letters: string[]
+  /** Set after a mistake or a second look, so the word no longer counts as right first time. */
+  helped?: boolean
   challenge: number
 }

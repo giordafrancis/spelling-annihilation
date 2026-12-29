@@ -1,0 +1,299 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { GameCanvas } from './components/GameCanvas'
+import { SpellingModal } from './components/SpellingModal'
+import { RIVALS, runBotMove, type RivalId } from './game/bot'
+import { getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, TOWER_TYPES, WORLD } from './game/config'
+import { GameEngine } from './game/engine'
+import { loadRecords, parseCustomWords, SpellingQuestionGenerator, WORD_LISTS } from './game/spelling'
+import type { GameAction, GameSnapshot, MonsterType, PlayerProfile, SpellingQuestion, TeamId, TowerType, WordListId } from './game/types'
+import { loadSettings, saveSettings, type Settings } from './settings'
+import './styles.css'
+
+interface PendingQuestion { title: string; question: SpellingQuestion; action: GameAction }
+interface SpeltWord { word: string; clean: boolean }
+
+const localTeamId: TeamId = 'solar'
+const opponentTeam: TeamId = 'lunar'
+
+function formatTime(ms: number) {
+  const total = Math.floor(ms / 1000)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+function startBattle(name: string) {
+  const players: PlayerProfile[] = [
+    { id: 'player', name: name.trim() || 'Commander', teamId: localTeamId, side: 'left' },
+    { id: 'bot', name: 'Professor Byte', teamId: opponentTeam, side: 'right', isBot: true },
+  ]
+  const engine = new GameEngine(players)
+  engine.apply({ kind: 'upgradeSpawner', teamId: opponentTeam, type: 'scout' })
+  engine.apply({ kind: 'buildTower', teamId: opponentTeam, type: 'bolt', col: 23, row: 3 })
+  return engine
+}
+
+const createGenerator = (settings: Settings) =>
+  new SpellingQuestionGenerator(settings.wordList, parseCustomWords(settings.customWords), settings.extraLetters ? 2 : 0)
+
+export interface SavedBattle { snapshot: GameSnapshot; spelt: SpeltWord[] }
+
+export default function App({ saved }: { saved?: SavedBattle }) {
+  const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [engine, setEngine] = useState<GameEngine | null>(() => saved ? GameEngine.fromSnapshot(saved.snapshot) : null)
+  const [snapshot, setSnapshot] = useState<GameSnapshot | null>(() => saved?.snapshot ?? null)
+  const [generator, setGenerator] = useState(() => createGenerator(settings))
+  const [selectedTower, setSelectedTower] = useState<TowerType>('bolt')
+  const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null)
+  const [spelt, setSpelt] = useState<SpeltWord[]>(saved?.spelt ?? [])
+  const [notice, setNotice] = useState('')
+  const pausedRef = useRef(false)
+  const paused = pendingQuestion !== null
+
+  useEffect(() => { pausedRef.current = paused }, [paused])
+
+  // Keeps a battle in progress if the page is updated while it is open.
+  useEffect(() => {
+    window.claude?.hot?.snapshot(() => engine ? { snapshot: engine.snapshot(), spelt } : {})
+  }, [engine, spelt])
+
+  useEffect(() => {
+    if (!engine) return
+    const moveMs = RIVALS.find((rival) => rival.value === settings.rival)!.moveMs
+    let last = performance.now()
+    let accumulator = 0
+    let lastUiUpdate = 0
+    let nextBotMove = engine.snapshot().elapsedMs + 4000
+    const timer = window.setInterval(() => {
+      const now = performance.now()
+      const passed = Math.min(2000, now - last)
+      last = now
+      if (pausedRef.current) return
+      accumulator += passed
+      while (accumulator >= 40) {
+        engine.step(40)
+        accumulator -= 40
+      }
+      engine.drainMonsterDeliveries().forEach((action) => engine.apply(action))
+      if (now - lastUiUpdate > 100) {
+        const next = engine.snapshot()
+        if (next.status === 'playing' && next.elapsedMs >= nextBotMove) {
+          runBotMove(engine, next)
+          nextBotMove += moveMs
+        }
+        setSnapshot(next)
+        lastUiUpdate = now
+      }
+    }, 32)
+    return () => window.clearInterval(timer)
+  }, [engine, settings.rival])
+
+  const changeSettings = (change: Partial<Settings>) => {
+    const next = { ...settings, ...change }
+    setSettings(next)
+    saveSettings(next)
+  }
+
+  const start = () => {
+    const next = startBattle(settings.name)
+    setGenerator(createGenerator(settings))
+    setSpelt([])
+    setPendingQuestion(null)
+    setSnapshot(next.snapshot())
+    setEngine(next)
+  }
+
+  const leave = () => {
+    setEngine(null)
+    setSnapshot(null)
+    setPendingQuestion(null)
+  }
+
+  const flashNotice = (message: string) => {
+    setNotice(message)
+    window.setTimeout(() => setNotice(''), 2400)
+  }
+
+  if (!engine || !snapshot) return <HomeScreen settings={settings} onChange={changeSettings} onStart={start} />
+
+  const askForAction = (title: string, challenge: number, action: GameAction) => {
+    setPendingQuestion({ title, question: generator.createQuestion(challenge), action })
+  }
+
+  const handleGridClick = (col: number, row: number) => {
+    if (snapshot.status !== 'playing') return
+    const onOwnSide = col < WORLD.cols / 2
+    if (!onOwnSide) {
+      flashNotice('That half belongs to your opponent.')
+      return
+    }
+    if (terrainAt(col, row) === 'tree') {
+      flashNotice('Trees block construction on that square.')
+      return
+    }
+    if (isBaseFootprintCell(col, row)) {
+      flashNotice('The base occupies that square.')
+      return
+    }
+    const existing = snapshot.towers.find((tower) => tower.col === col && tower.row === row)
+    if (existing) {
+      if (existing.teamId !== localTeamId) return
+      if (existing.level >= getMaxTowerLevel(existing.type)) {
+        flashNotice('That tower is already at maximum power.')
+        return
+      }
+      const meta = TOWER_META[existing.type]
+      askForAction(`Upgrade ${meta.name} to level ${existing.level + 1}`, getTowerUpgradeChallenge(existing.type, existing.level + 1), {
+        kind: 'upgradeTower', teamId: localTeamId, towerId: existing.id,
+      })
+      return
+    }
+    const meta = TOWER_META[selectedTower]
+    askForAction(`Build a ${meta.name}`, meta.challenge, { kind: 'buildTower', teamId: localTeamId, type: selectedTower, col, row })
+  }
+
+  const chooseSpawner = (type: MonsterType) => {
+    const spawner = snapshot.spawners.find((item) => item.teamId === localTeamId && item.type === type)!
+    if (spawner.level >= 5) {
+      flashNotice('That generator is already at maximum speed.')
+      return
+    }
+    const meta = MONSTER_META[type]
+    askForAction(spawner.level ? `Speed up ${meta.name} production` : `Awaken the ${meta.name} generator`, Math.min(3, meta.challenge + Math.floor(spawner.level / 2)), {
+      kind: 'upgradeSpawner', teamId: localTeamId, type,
+    })
+  }
+
+  const finishWord = (clean: boolean) => {
+    if (!pendingQuestion) return
+    generator.finish(pendingQuestion.question, clean)
+    setSpelt([...spelt, { word: pendingQuestion.question.word, clean }])
+    engine.apply(pendingQuestion.action)
+    setSnapshot(engine.snapshot())
+    setPendingQuestion(null)
+  }
+
+  const firstTime = spelt.filter((item) => item.clean).length
+  return (
+    <main className={`game-shell local-${localTeamId}`}>
+      <header className="game-header">
+        <div className="mini-brand"><span>Sp</span><strong>Spelling<br />Annihilation</strong></div>
+        <PlayerHud teamId={localTeamId} snapshot={snapshot} label="YOU" />
+        <div className="match-clock"><span>{formatTime(snapshot.elapsedMs)}</span><small>{spelt.length} {spelt.length === 1 ? 'word' : 'words'} spelt</small></div>
+        <PlayerHud teamId={opponentTeam} snapshot={snapshot} label="RIVAL" />
+        <button className="exit-button" onClick={leave} aria-label="Leave the battle">×</button>
+      </header>
+
+      <div className="arena-layout">
+        <MonsterLaunchRail teamId="solar" localTeamId={localTeamId} snapshot={snapshot} onChoose={chooseSpawner} />
+        <section className="battle-stage">
+          <GameCanvas snapshot={snapshot} localTeamId={localTeamId} selectedTower={selectedTower} onGridClick={handleGridClick} />
+        </section>
+        <MonsterLaunchRail teamId="lunar" localTeamId={localTeamId} snapshot={snapshot} onChoose={chooseSpawner} />
+      </div>
+
+      <footer className="command-deck">
+        <div className="tower-picker">
+          <div className="deck-title"><strong>Choose a tower</strong><small>then tap your half of the map. Tap a tower to upgrade it.</small></div>
+          {TOWER_TYPES.map((type) => {
+            const meta = TOWER_META[type]
+            return <button key={type} aria-pressed={selectedTower === type} className={selectedTower === type ? 'tower-card is-selected' : 'tower-card'} onClick={() => setSelectedTower(type)}>
+              <img src={meta.sprite} alt="" /><span><strong>{meta.shortName}</strong><small>{['Easy', 'Medium', 'Hard', 'Very hard'][meta.challenge]} word</small></span>
+            </button>
+          })}
+        </div>
+        <div className="battle-log"><p>{snapshot.events[0] || 'Build towers and send monsters to the rival base.'}</p></div>
+      </footer>
+
+      {notice && <div className="toast" role="status">{notice}</div>}
+      {pendingQuestion && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.flashScale} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
+      {snapshot.status === 'ended' && !pendingQuestion && <div className="modal-backdrop">
+        <section className="spelling-modal results" role="dialog" aria-modal="true" aria-labelledby="results-title">
+          <h2 id="results-title">{snapshot.winner === localTeamId ? 'Victory!' : 'Professor Byte wins this one'}</h2>
+          <p className="results-score">{spelt.length ? `You spelt ${firstTime} of ${spelt.length} words right first time.` : 'No words spelt this time.'}</p>
+          {firstTime < spelt.length && <><h3>Words to practise</h3><WordChips words={[...new Set(spelt.filter((item) => !item.clean).map((item) => item.word))]} /></>}
+          <div className="spelling-actions"><button onClick={leave}>Change settings</button><button className="check-button" onClick={start}>Play again</button></div>
+        </section>
+      </div>}
+    </main>
+  )
+}
+
+function WordChips({ words }: { words: string[] }) {
+  return <ul className="word-chips">{words.map((word) => <li key={word}>{word}</li>)}</ul>
+}
+
+function HomeScreen({ settings, onChange, onStart }: { settings: Settings; onChange: (change: Partial<Settings>) => void; onStart: () => void }) {
+  const records = useMemo(() => loadRecords(), [])
+  const practise = Object.keys(records).filter((word) => records[word].needs > 0).sort()
+  const known = Object.values(records).filter((record) => record.clean > 0 && record.needs === 0).length
+  const customCount = parseCustomWords(settings.customWords).length
+  const needsWords = settings.wordList === 'custom' && customCount === 0
+  return (
+    <main className="setup-shell">
+      <section className="setup-card">
+        <div className="brand-lockup">
+          <span className="brand-mark">Sp</span>
+          <h1>Spelling<br />Annihilation</h1>
+        </div>
+        <p className="setup-intro">A word flashes up. Spell it from the letters to build towers and send monsters. Knock out Professor Byte’s base before he gets yours. The battle waits while you spell.</p>
+        <div className="setup-fields">
+          <label><span>Player name</span><input value={settings.name} placeholder="Commander" maxLength={18} onChange={(event) => onChange({ name: event.target.value })} /></label>
+          <label><span>Words</span><select value={settings.wordList} onChange={(event) => onChange({ wordList: event.target.value as WordListId })}>
+            {WORD_LISTS.map((list) => <option key={list.value} value={list.value}>{list.label}</option>)}
+          </select></label>
+          {settings.wordList === 'custom' && <label className="wide"><span>Type or paste words, with a space or comma between them ({customCount} so far)</span>
+            <textarea rows={3} value={settings.customWords} onChange={(event) => onChange({ customWords: event.target.value })} /></label>}
+          <label><span>Word stays up for</span><select value={settings.flashScale} onChange={(event) => onChange({ flashScale: Number(event.target.value) })}>
+            <option value={1}>A split second</option><option value={2}>A bit longer</option><option value={4}>A few seconds</option>
+          </select></label>
+          <label><span>Professor Byte is</span><select value={settings.rival} onChange={(event) => onChange({ rival: event.target.value as RivalId })}>
+            {RIVALS.map((rival) => <option key={rival.value} value={rival.value}>{rival.label}</option>)}
+          </select></label>
+          <label className="wide check-row"><input type="checkbox" checked={settings.extraLetters} onChange={(event) => onChange({ extraLetters: event.target.checked })} /><span>Add two extra letters that don’t belong</span></label>
+        </div>
+        <button className="primary-action" disabled={needsWords} onClick={onStart}>{needsWords ? 'Add some words first' : 'Start the battle'}</button>
+        {(known > 0 || practise.length > 0) && <div className="progress-note">
+          <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{practise.length > 0 && ' These will come back for more practice:'}</p>
+          {practise.length > 0 && <WordChips words={practise} />}
+        </div>}
+      </section>
+      <aside className="setup-art" aria-hidden="true">
+        <img className="hero-monster hero-monster-left" src={MONSTER_META.brute.sprite} alt="" />
+        <img className="hero-monster hero-monster-right" src={MONSTER_META.titan.sprite} alt="" />
+        <div className="versus-badge">VS</div>
+        <div className="word-bubble bubble-one">rhythm</div><div className="word-bubble bubble-two">necessary</div>
+      </aside>
+    </main>
+  )
+}
+
+function PlayerHud({ teamId, snapshot, label }: { teamId: TeamId; snapshot: GameSnapshot; label: string }) {
+  const player = snapshot.players.find((candidate) => candidate.teamId === teamId)
+  const team = snapshot.teams[teamId]
+  return <div className={`player-hud ${teamId}`}>
+    <div className="player-hud-copy"><span>{label} · {TEAM_META[teamId].sideLabel}</span><strong>{player?.name || TEAM_META[teamId].name}</strong></div>
+    <div className="base-health"><div><span style={{ width: `${team.baseHealth}%` }} /></div><strong>{Math.ceil(team.baseHealth)} HP</strong></div>
+  </div>
+}
+
+function MonsterLaunchRail({ teamId, localTeamId, snapshot, onChoose }: { teamId: TeamId; localTeamId: TeamId; snapshot: GameSnapshot; onChoose: (type: MonsterType) => void }) {
+  const isLocal = teamId === localTeamId
+  return <aside className={`monster-launch-rail ${teamId} ${isLocal ? 'is-local' : 'is-rival'}`} aria-label={`${isLocal ? 'Your' : 'Rival'} monster spawners`}>
+    <div className="launch-rail-heading"><strong>{isLocal ? 'SEND' : 'RIVAL'}</strong><span>{isLocal ? 'MONSTERS' : 'SPAWNS'}</span></div>
+    <div className="launch-list">
+    {MONSTER_TYPES.map((type) => {
+      const meta = MONSTER_META[type]
+      const spawner = snapshot.spawners.find((item) => item.teamId === teamId && item.type === type)!
+      const label = `${meta.name}: ${spawner.level ? `level ${spawner.level}` : 'not active'}${isLocal ? '. Spell a word to upgrade.' : ''}`
+      return <div className="monster-launch" key={type}>
+        <button className="monster-launch-button" aria-label={label} title={label} disabled={!isLocal || snapshot.status !== 'playing'} onClick={() => onChoose(type)}>
+          <img src={meta.sprite} className={`${teamId !== localTeamId ? 'opponent-sprite' : ''} ${teamId === 'lunar' ? 'faces-left' : ''}`} />
+          <span className="launch-level">{spawner.level ? `L${spawner.level}` : 'OFF'}</span>
+          <span className="launch-progress" aria-hidden="true"><span style={{ width: `${spawner.progress * 100}%` }} /></span>
+        </button>
+        <span className="launch-arrow" aria-hidden="true" />
+      </div>
+    })}
+    </div>
+    <p className="launch-help">{isLocal ? 'Tap to unlock or speed up' : 'Opponent attack rate'}</p>
+  </aside>
+}

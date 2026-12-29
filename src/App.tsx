@@ -6,7 +6,7 @@ import { getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, MONSTE
 import { GameEngine } from './game/engine'
 import { isReviewDue, loadRecords, parseCustomWords, RECORDS_KEY, SpellingQuestionGenerator, WORD_LISTS, wordsFor } from './game/spelling'
 import type { GameAction, GameSnapshot, MonsterType, PlayerProfile, SpellingQuestion, TeamId, TowerType, WordListId } from './game/types'
-import { addProfile, chooseProfile, loadProfiles, MAX_PROFILES, removeProfile, type Profiles } from './profiles'
+import { addProfile, loadProfiles, MAX_PROFILES, removeProfile, type Profiles } from './profiles'
 import { loadSettings, saveSettings, SETTINGS_KEY, type Settings } from './settings'
 import './styles.css'
 
@@ -35,14 +35,14 @@ function startBattle(name: string) {
 const createGenerator = (settings: Settings, profile: string) =>
   new SpellingQuestionGenerator(settings.wordList, parseCustomWords(settings.customWords), settings.extraLetters ? 2 : 0, Math.random, profile)
 
-export interface SavedBattle { snapshot: GameSnapshot; spelt: SpeltWord[] }
+export interface SavedBattle { snapshot: GameSnapshot; spelt: SpeltWord[]; profile: string }
 
 export default function App({ saved }: { saved?: SavedBattle }) {
-  const [profiles, setProfiles] = useState<Profiles>(loadProfiles)
-  const [settings, setSettings] = useState<Settings>(() => loadSettings(profiles.active))
+  const [profiles, setProfiles] = useState<Profiles>(() => ({ ...loadProfiles(), active: saved?.profile ?? null }))
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(profiles.active ?? undefined))
   const [engine, setEngine] = useState<GameEngine | null>(() => saved ? GameEngine.fromSnapshot(saved.snapshot) : null)
   const [snapshot, setSnapshot] = useState<GameSnapshot | null>(() => saved?.snapshot ?? null)
-  const [generator, setGenerator] = useState(() => createGenerator(settings, profiles.active))
+  const [generator, setGenerator] = useState(() => createGenerator(settings, profiles.active ?? ''))
   const [selectedTower, setSelectedTower] = useState<TowerType>('bolt')
   const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null)
   const [spelt, setSpelt] = useState<SpeltWord[]>(saved?.spelt ?? [])
@@ -54,8 +54,8 @@ export default function App({ saved }: { saved?: SavedBattle }) {
 
   // Keeps a battle in progress if the page is updated while it is open.
   useEffect(() => {
-    window.claude?.hot?.snapshot(() => engine ? { snapshot: engine.snapshot(), spelt } : {})
-  }, [engine, spelt])
+    window.claude?.hot?.snapshot(() => engine && profiles.active !== null ? { snapshot: engine.snapshot(), spelt, profile: profiles.active } : {})
+  }, [engine, spelt, profiles.active])
 
   useEffect(() => {
     if (!engine) return
@@ -89,6 +89,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
   }, [engine, settings.rival])
 
   const changeSettings = (change: Partial<Settings>) => {
+    if (profiles.active === null) return
     const next = { ...settings, ...change }
     setSettings(next)
     saveSettings(next, profiles.active)
@@ -96,10 +97,11 @@ export default function App({ saved }: { saved?: SavedBattle }) {
 
   const changeProfiles = (next: Profiles) => {
     setProfiles(next)
-    setSettings(loadSettings(next.active))
+    if (next.active !== null) setSettings(loadSettings(next.active))
   }
 
   const start = () => {
+    if (profiles.active === null) return
     const next = startBattle(settings.name)
     setGenerator(createGenerator(settings, profiles.active))
     setSpelt([])
@@ -109,6 +111,8 @@ export default function App({ saved }: { saved?: SavedBattle }) {
   }
 
   const leave = () => {
+    // Someone else may be next, so ask again.
+    setProfiles({ ...profiles, active: null })
     setEngine(null)
     setSnapshot(null)
     setPendingQuestion(null)
@@ -119,7 +123,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
     window.setTimeout(() => setNotice(''), 2400)
   }
 
-  if (!engine || !snapshot) return <HomeScreen key={profiles.active} profiles={profiles} onProfiles={changeProfiles} settings={settings} onChange={changeSettings} onStart={start} />
+  if (!engine || !snapshot) return <HomeScreen key={profiles.active ?? 'nobody'} profiles={profiles} onProfiles={changeProfiles} settings={settings} onChange={changeSettings} onStart={start} />
 
   const askForAction = (title: string, challenge: number, action: GameAction) => {
     setPendingQuestion({ title, question: generator.createQuestion(challenge), action })
@@ -232,27 +236,29 @@ function WordChips({ words }: { words: string[] }) {
 function PlayerPicker({ profiles, name, onProfiles }: { profiles: Profiles; name: string; onProfiles: (profiles: Profiles) => void }) {
   const [removing, setRemoving] = useState(false)
   const nameOf = (id: string, index: number) => (id === profiles.active ? name : loadSettings(id).name).trim() || `Player ${index + 1}`
-  const activeName = nameOf(profiles.active, profiles.ids.indexOf(profiles.active))
+  const { active } = profiles
+  const activeName = active === null ? '' : nameOf(active, profiles.ids.indexOf(active))
   return <div className="player-picker" role="group" aria-labelledby="player-picker-title">
     <h2 id="player-picker-title">Who is playing?</h2>
     <div className="player-buttons">
-      {profiles.ids.map((id, index) => <button key={id} aria-pressed={id === profiles.active} onClick={() => onProfiles(chooseProfile(profiles, id))}>{nameOf(id, index)}</button>)}
+      {profiles.ids.map((id, index) => <button key={id} aria-pressed={id === profiles.active} onClick={() => onProfiles({ ...profiles, active: id })}>{nameOf(id, index)}</button>)}
       {profiles.ids.length < MAX_PROFILES && <button className="add-player" onClick={() => onProfiles(addProfile(profiles))}>+ Add player</button>}
     </div>
-    {profiles.ids.length > 1 && (removing
+    {active !== null && profiles.ids.length > 1 && (removing
       ? <div className="remove-player" role="alert"><p>Remove {activeName} and all their word progress? This can’t be undone.</p>
         <button onClick={() => setRemoving(false)}>Keep</button>
-        <button onClick={() => onProfiles(removeProfile(profiles, profiles.active, [SETTINGS_KEY, RECORDS_KEY]))}>Remove</button></div>
+        <button onClick={() => onProfiles(removeProfile(profiles, active, [SETTINGS_KEY, RECORDS_KEY]))}>Remove</button></div>
       : <button className="remove-link" onClick={() => setRemoving(true)}>Remove {activeName}</button>)}
   </div>
 }
 
 function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { profiles: Profiles; onProfiles: (profiles: Profiles) => void; settings: Settings; onChange: (change: Partial<Settings>) => void; onStart: () => void }) {
-  const records = useMemo(() => loadRecords(profiles.active), [profiles.active])
+  const records = useMemo(() => profiles.active === null ? {} : loadRecords(profiles.active), [profiles.active])
   const practise = Object.keys(records).filter((word) => records[word].needs > 0).sort()
   const known = Object.values(records).filter((record) => record.clean > 0 && record.needs === 0).length
   const customCount = parseCustomWords(settings.customWords).length
   const reviews = wordsFor(settings.wordList, parseCustomWords(settings.customWords)).filter((word) => isReviewDue(records[word])).length
+  const chosen = profiles.active !== null
   const needsWords = settings.wordList === 'custom' && customCount === 0
   return (
     <main className="setup-shell">
@@ -263,7 +269,7 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
         </div>
         <p className="setup-intro">A word flashes up. Spell it from the letters to build towers and send monsters. Knock out Professor Byte’s base before he gets yours. The battle waits while you spell.</p>
         <PlayerPicker profiles={profiles} name={settings.name} onProfiles={onProfiles} />
-        <div className="setup-fields">
+        {chosen && <div className="setup-fields">
           <label><span>Player name</span><input value={settings.name} placeholder="Commander" autoFocus={profiles.active !== '' && !settings.name} maxLength={18} onChange={(event) => onChange({ name: event.target.value })} /></label>
           <label><span>Words</span><select value={settings.wordList} onChange={(event) => onChange({ wordList: event.target.value as WordListId })}>
             {WORD_LISTS.map((list) => <option key={list.value} value={list.value}>{list.label}</option>)}
@@ -277,8 +283,8 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
             {RIVALS.map((rival) => <option key={rival.value} value={rival.value}>{rival.label}</option>)}
           </select></label>
           <label className="wide check-row"><input type="checkbox" checked={settings.extraLetters} onChange={(event) => onChange({ extraLetters: event.target.checked })} /><span>Add two extra letters that don’t belong</span></label>
-        </div>
-        <button className="primary-action" disabled={needsWords} onClick={onStart}>{needsWords ? 'Add some words first' : 'Start the battle'}</button>
+        </div>}
+        <button className="primary-action" disabled={!chosen || needsWords} onClick={onStart}>{!chosen ? 'Choose who is playing first' : needsWords ? 'Add some words first' : 'Start the battle'}</button>
         {(known > 0 || practise.length > 0) && <div className="progress-note">
           <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{reviews > 0 && ` ${reviews} ready to check again today.`}{practise.length > 0 && ' These will come back for more practice:'}</p>
           {practise.length > 0 && <WordChips words={practise} />}

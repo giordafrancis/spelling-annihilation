@@ -10,7 +10,8 @@ declare global {
 }
 
 function boot(data: HotData) {
-  const saved = data.snapshot ? { snapshot: data.snapshot, spelt: data.spelt ?? [] } : undefined
+  // A battle is only picked up again if it is known whose it was.
+  const saved = data.snapshot && data.profile !== undefined ? { snapshot: data.snapshot, spelt: data.spelt ?? [], profile: data.profile } : undefined
   createRoot(document.getElementById('root')!).render(<StrictMode><App saved={saved} /></StrictMode>)
 }
 

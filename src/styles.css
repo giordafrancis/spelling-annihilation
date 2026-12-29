@@ -91,6 +91,7 @@ button:disabled { cursor: default; }
 .player-picker button { min-height: 44px; max-width: 100%; border: 1px solid rgba(248,241,214,.28); border-radius: 99px; padding: 0 18px; color: var(--ink); background: rgba(248,241,214,.07); font: inherit; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; cursor: pointer; }
 .player-picker button[aria-pressed=true] { border-color: var(--solar); background: var(--solar); color: #132018; }
 .player-picker .add-player { border-style: dashed; }
+.see-words { justify-self: start; min-height: 44px; border: 0; padding: 0 2px; background: none; color: #ffd88e; font-size: 16px; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
 .player-picker .remove-link { margin-top: 4px; border: 0; padding: 0 2px; background: none; color: #b4c2b8; font-size: 14px; font-weight: 400; text-decoration: underline; }
 .remove-player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }.remove-player p { flex: 1 1 260px; margin: 0; font-size: 15px; }
 .setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -132,6 +133,8 @@ button:disabled { cursor: default; }
 .spelling-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .spelling-actions button { min-height: 50px; border: 1px solid rgba(248,241,214,.3); border-radius: 12px; padding: 0 22px; background: rgba(248,241,214,.07); font-size: 17px; font-weight: 800; cursor: pointer; }
 .spelling-actions button:disabled { opacity: .4; }.spelling-actions .check-button { border-color: var(--solar); background: var(--solar); color: #132018; }
+.word-list { text-align: left; }.word-list h2 { margin-left: 0; }.word-list h3 { margin: 20px 0 8px; font-size: 17px; }.word-list p { margin: 0 0 8px; color: #c5d0c4; font-size: 16px; line-height: 1.5; }.word-list a { color: #7ee7ff; }.word-list .word-chips { max-height: none; }
+.word-list .modal-close { position: sticky; float: right; top: 0; right: 0; margin: -12px -12px 0 0; border-radius: 50%; background: #10301f; color: var(--ink); }
 .results h2 { font-size: 34px; }.results h3 { margin: 18px 0 10px; font-size: 17px; }.results .word-chips { justify-content: center; margin-bottom: 24px; }
 .results-score { font-size: 19px; }
 @media (max-width: 1000px) {

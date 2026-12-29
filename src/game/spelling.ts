@@ -3,12 +3,14 @@ import { COMMON_WORDS, YEAR_3_4, YEAR_5_6 } from './words'
 import { profileKey } from '../profiles'
 
 export const WORD_LISTS: { value: WordListId; label: string }[] = [
-  { value: 'mixed', label: 'Years 3 to 6, mixed' },
-  { value: 'common', label: 'Years 1 and 2, common words' },
+  { value: 'common', label: 'Years 1 and 2' },
   { value: 'year34', label: 'Years 3 and 4' },
   { value: 'year56', label: 'Years 5 and 6' },
+  { value: 'mixed', label: 'Years 3 to 6, mixed' },
   { value: 'custom', label: 'My own words' },
 ]
+
+export const LEVEL_NAMES = ['Easy', 'Medium', 'Hard', 'Very hard']
 
 export interface WordRecord {
   /** Times the word has been finished. */

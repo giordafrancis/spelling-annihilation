@@ -1,3 +1,6 @@
+/** The official document that the lists below were compared with. */
+export const CURRICULUM_URL = 'https://assets.publishing.service.gov.uk/media/5a7de93840f0b62305b7f8ee/PRIMARY_national_curriculum_-_English_220714.pdf'
+
 /** Statutory spelling lists from the National Curriculum for England, English Appendix 1. */
 export const YEAR_3_4 = `accident accidentally actual actually address answer appear arrive believe bicycle breath breathe build busy business
 calendar caught centre century certain circle complete consider continue decide describe different difficult disappear early earth eight eighth

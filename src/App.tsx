@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GameCanvas } from './components/GameCanvas'
 import { SpellingModal } from './components/SpellingModal'
+import { WordListDialog } from './components/WordListDialog'
 import { RIVALS, runBotMove, type RivalId } from './game/bot'
 import { getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, TOWER_TYPES, WORLD } from './game/config'
 import { GameEngine } from './game/engine'
-import { isReviewDue, loadRecords, parseCustomWords, RECORDS_KEY, SpellingQuestionGenerator, WORD_LISTS, wordsFor } from './game/spelling'
+import { isReviewDue, LEVEL_NAMES, loadRecords, parseCustomWords, RECORDS_KEY, SpellingQuestionGenerator, WORD_LISTS, wordsFor } from './game/spelling'
 import type { GameAction, GameSnapshot, MonsterType, PlayerProfile, SpellingQuestion, TeamId, TowerType, WordListId } from './game/types'
 import { addProfile, loadProfiles, MAX_PROFILES, removeProfile, type Profiles } from './profiles'
 import { loadSettings, saveSettings, SETTINGS_KEY, type Settings } from './settings'
@@ -208,7 +209,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
           {TOWER_TYPES.map((type) => {
             const meta = TOWER_META[type]
             return <button key={type} aria-pressed={selectedTower === type} className={selectedTower === type ? 'tower-card is-selected' : 'tower-card'} onClick={() => setSelectedTower(type)}>
-              <img src={meta.sprite} alt="" /><span><strong>{meta.shortName}</strong><small>{['Easy', 'Medium', 'Hard', 'Very hard'][meta.challenge]} word</small></span>
+              <img src={meta.sprite} alt="" /><span><strong>{meta.shortName}</strong><small>{LEVEL_NAMES[meta.challenge]} word</small></span>
             </button>
           })}
         </div>
@@ -256,8 +257,11 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
   const records = useMemo(() => profiles.active === null ? {} : loadRecords(profiles.active), [profiles.active])
   const practise = Object.keys(records).filter((word) => records[word].needs > 0).sort()
   const known = Object.values(records).filter((record) => record.clean > 0 && record.needs === 0).length
-  const customCount = parseCustomWords(settings.customWords).length
-  const reviews = wordsFor(settings.wordList, parseCustomWords(settings.customWords)).filter((word) => isReviewDue(records[word])).length
+  const customWords = parseCustomWords(settings.customWords)
+  const customCount = customWords.length
+  const words = wordsFor(settings.wordList, customWords)
+  const [showWords, setShowWords] = useState(false)
+  const reviews = words.filter((word) => isReviewDue(records[word])).length
   const chosen = profiles.active !== null
   const needsWords = settings.wordList === 'custom' && customCount === 0
   return (
@@ -276,6 +280,7 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
           </select></label>
           {settings.wordList === 'custom' && <label className="wide"><span>Type or paste words, with a space or comma between them ({customCount} so far)</span>
             <textarea rows={3} value={settings.customWords} onChange={(event) => onChange({ customWords: event.target.value })} /></label>}
+          {!needsWords && <button className="see-words wide" onClick={() => setShowWords(true)}>See the {words.length === 1 ? 'word' : `${words.length} words`} and where they come from</button>}
           <label><span>Word stays up for</span><select value={settings.flashScale} onChange={(event) => onChange({ flashScale: Number(event.target.value) })}>
             <option value={1}>A split second</option><option value={2}>A bit longer</option><option value={4}>A few seconds</option>
           </select></label>
@@ -290,6 +295,7 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
           {practise.length > 0 && <WordChips words={practise} />}
         </div>}
       </section>
+      {showWords && <WordListDialog list={settings.wordList} customWords={customWords} onClose={() => setShowWords(false)} />}
       <aside className="setup-art" aria-hidden="true">
         <img className="hero-monster hero-monster-left" src={MONSTER_META.brute.sprite} alt="" />
         <img className="hero-monster hero-monster-right" src={MONSTER_META.titan.sprite} alt="" />

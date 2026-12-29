@@ -12,4 +12,5 @@ The battle engine, map, artwork and sounds come from that project, which has no 
 - `src/game/spelling.ts`: choosing words, bringing missed words back, and checking learnt words again after 1, 3, 7, 14, 30 and 60 days
 - `src/profiles.ts`: up to 10 players, each with their own settings and word progress, saved in this browser only
 - `src/components/SpellingModal.tsx`: the flash and spell screen
+- `src/components/WordListDialog.tsx`: the pop-up showing every word in a list and its source
 - `src/game/bot.ts`: how fast the rival plays

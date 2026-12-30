@@ -294,6 +294,7 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart }: { pro
           <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{reviews > 0 && ` ${reviews} ready to check again today.`}{practise.length > 0 && ' These will come back for more practice:'}</p>
           {practise.length > 0 && <WordChips words={practise} />}
         </div>}
+        <p className="credit">Based on <a href="https://github.com/RobinL/arithmetic_annihilation_multiplayer" target="_blank" rel="noreferrer">Arithmetic Annihilation</a> by Robin Linacre</p>
       </section>
       {showWords && <WordListDialog list={settings.wordList} customWords={customWords} onClose={() => setShowWords(false)} />}
       <aside className="setup-art" aria-hidden="true">

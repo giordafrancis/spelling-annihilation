@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SpellingQuestion } from '../game/types'
 import { assetUrl } from '../game/config'
+import { canSpeak, say } from '../speech'
 
 interface Props {
   title: string
@@ -9,6 +10,8 @@ interface Props {
   flashScale: number
   /** Whether the player may see the word again before making a mistake. */
   secondLook: boolean
+  /** The word is read aloud and never flashed. */
+  hearOnly: boolean
   /** Called after a second look at the word. */
   onHelped: () => void
   /** Called after each mistake. */
@@ -21,17 +24,9 @@ type Phase = 'ready' | 'flash' | 'build' | 'study' | 'done'
 
 const flashMs = (word: string, scale: number) => (400 + word.length * 50) * scale
 
-function say(word: string) {
-  const utterance = new SpeechSynthesisUtterance(word)
-  utterance.lang = 'en-GB'
-  utterance.rate = .85
-  speechSynthesis.cancel()
-  speechSynthesis.speak(utterance)
-}
-
-export function SpellingModal({ title, question, flashScale, secondLook, onHelped, onMissed, onCorrect, onCancel }: Props) {
+export function SpellingModal({ title, question, flashScale, secondLook, hearOnly, onHelped, onMissed, onCorrect, onCancel }: Props) {
   const { word, letters } = question
-  const [phase, setPhase] = useState<Phase>(!secondLook && question.helped ? 'build' : 'ready')
+  const [phase, setPhase] = useState<Phase>(hearOnly || (!secondLook && question.helped) ? 'build' : 'ready')
   /** For each space in the word, the index of the letter tile placed there. */
   const [slots, setSlots] = useState<(number | null)[]>(() => Array(word.length).fill(null))
   const [good, setGood] = useState<boolean[]>([])
@@ -57,6 +52,12 @@ export function SpellingModal({ title, question, flashScale, secondLook, onHelpe
     }
   }, [phase, word, flashScale])
 
+  useEffect(() => {
+    if (!hearOnly) return
+    say(word)
+    return () => speechSynthesis.cancel()
+  }, [hearOnly, word])
+
   const full = slots.every((slot) => slot !== null)
 
   const place = (tile: number) => {
@@ -74,7 +75,7 @@ export function SpellingModal({ title, question, flashScale, secondLook, onHelpe
 
   const close = () => {
     // Reopening flashes the word again, which is a second look. Without second looks, it goes straight to the letters.
-    if (phase !== 'ready' && phase !== 'done') onHelped()
+    if (!hearOnly && phase !== 'ready' && phase !== 'done') onHelped()
     onCancel()
   }
 
@@ -150,17 +151,17 @@ export function SpellingModal({ title, question, flashScale, secondLook, onHelpe
         {phase === 'study' ? <>
           <p className="spelling-message">Take your time. The orange letters are the tricky part.</p>
           <div className="spelling-actions">
-            {'speechSynthesis' in window && <button onClick={() => say(word)}>Hear it</button>}
+            {canSpeak && <button onClick={() => say(word)}>Hear it</button>}
             <button className="check-button" onClick={() => { setMessage(''); setPhase('build') }}>Hide it and spell it</button>
           </div>
         </> : <>
           <div className={`letter-tiles ${showing ? 'is-waiting' : ''}`}>
             {letters.map((letter, index) => <button key={index} disabled={phase !== 'build' || slots.includes(index)} onClick={() => place(index)}>{showing ? '' : letter}</button>)}
           </div>
-          <p className="spelling-message" role="status">{message || (phase === 'build' ? 'Tap the letters or type them.' : 'Remember how the word looks.')}</p>
+          <p className="spelling-message" role="status">{message || (phase === 'build' ? `${hearOnly ? 'Listen, then tap' : 'Tap'} the letters or type them.` : 'Remember how the word looks.')}</p>
           <div className="spelling-actions">
-            {secondLook && <button disabled={phase !== 'build'} onClick={lookAgain}>Look again</button>}
-            {'speechSynthesis' in window && <button disabled={phase !== 'build'} onClick={() => say(word)}>Hear it</button>}
+            {secondLook && !hearOnly && <button disabled={phase !== 'build'} onClick={lookAgain}>Look again</button>}
+            {canSpeak && <button disabled={phase !== 'build'} onClick={() => say(word)}>Hear it</button>}
             <button className="check-button" disabled={phase !== 'build' || !full} onClick={check}>Check</button>
           </div>
         </>}

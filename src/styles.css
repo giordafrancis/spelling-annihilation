@@ -91,6 +91,13 @@ button:disabled { cursor: default; }
 .player-picker button { min-height: 44px; max-width: 100%; border: 1px solid rgba(248,241,214,.28); border-radius: 99px; padding: 0 18px; color: var(--ink); background: rgba(248,241,214,.07); font: inherit; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; cursor: pointer; }
 .player-picker button[aria-pressed=true] { border-color: var(--solar); background: var(--solar); color: #132018; }
 .player-picker .add-player { border-style: dashed; }
+.friend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; margin-top: 26px; }.friend h2, .friend p { grid-column: 1 / -1; margin: 0; color: #b4c2b8; font-size: 14px; }
+.friend button, .friend input { min-height: 48px; border: 1px solid rgba(126,231,255,.48); border-radius: 12px; padding: 0 16px; color: #b9f2ff; background: rgba(126,231,255,.1); font-size: 16px; font-weight: 800; }.friend button { cursor: pointer; }.friend button:disabled { opacity: .5; }
+.friend input { width: 100%; background: #06120d; color: var(--ink); letter-spacing: .12em; }
+.lobby-shell { display: grid; min-height: 100vh; place-items: center; padding: 24px; }.lobby { width: min(560px, 100%); text-align: center; }.lobby h1 { margin: 0 0 12px; font: 700 34px 'Chakra Petch', sans-serif; }.lobby p { margin: 0 0 12px; color: #c5d0c4; font-size: 17px; }
+.lobby .match-code { color: var(--solar); font: 700 clamp(38px, 11vw, 56px)/1.1 'Chakra Petch', sans-serif; letter-spacing: .12em; user-select: all; }
+.lobby-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; padding: 0; list-style: none; }.lobby-players li { padding: 16px 10px; border: 1px solid var(--line); border-top: 4px solid var(--solar); border-radius: 12px; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }.lobby-players .lunar { border-top-color: #7ee7ff; }
+.is-match .modal-backdrop { backdrop-filter: none; background: rgba(3,10,7,.6); }
 .credit { margin: 24px 0 0; color: #b4c2b8; font-size: 14px; }.credit a { color: #7ee7ff; }
 .see-words { justify-self: start; min-height: 44px; border: 0; padding: 0 2px; background: none; color: #ffd88e; font-size: 16px; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
 .player-picker .remove-link { margin-top: 4px; border: 0; padding: 0 2px; background: none; color: #b4c2b8; font-size: 14px; font-weight: 400; text-decoration: underline; }

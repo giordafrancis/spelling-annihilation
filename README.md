@@ -1,6 +1,6 @@
 # Spelling Annihilation
 
-A single-player spelling version of [Arithmetic Annihilation: multiplayer](https://github.com/RobinL/arithmetic_annihilation_multiplayer) by Robin Linacre.
+A spelling version of [Arithmetic Annihilation: multiplayer](https://github.com/RobinL/arithmetic_annihilation_multiplayer) by Robin Linacre.
 The battle engine, map, artwork and sounds come from that project and are used here with Robin's permission, given in December 2026. This version is free and non-commercial.
 
 Neither project has a licence file, so please ask before reusing the code, artwork or sounds.
@@ -17,4 +17,6 @@ Every push to `main` is tested, built and published to GitHub Pages by `.github/
 - `src/profiles.ts`: up to 10 players, each with their own settings and word progress, saved in this browser only
 - `src/components/SpellingModal.tsx`: the flash and spell screen
 - `src/components/WordListDialog.tsx`: the pop-up showing every word in a list and its source
+- `src/game/match.ts`: two-player battles between two browsers, using PeerJS to connect them with a code
+- `src/components/Lobby.tsx`: the screen for sharing the code and waiting for the other player
 - `src/game/bot.ts`: how fast the rival plays

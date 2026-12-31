@@ -25,3 +25,33 @@ love come some one once ask friend school put push pull full house our
 door floor poor because find kind mind behind child children wild climb most only both old cold gold hold told every everybody even great break
 steak pretty beautiful after fast last past father class grass pass plant path bath hour move prove improve sure sugar eye could should would who
 whole any many clothes busy people water again half money Mr Mrs parents Christmas`.split(/\s+/)
+
+/** Everyday words that adults often misspell, chosen for this game. Each one is in at least one of ADULT_SOURCES. */
+export const GROWN_UPS = `acceptable accommodation acknowledgement acquaintance acquiesce adolescent advantageous aesthetic aggression allegiance analysis anonymous anxiety
+appalling apparatus archaeology arctic assassin asthma auxiliary bankruptcy battalion benefited bouquet broccoli bureaucracy caffeine camouflage
+cancellation catalogue catastrophe cauliflower changeable chauffeur coincidence colleague colonel colossal column commemorate commitment conceit
+condemn connoisseur conscientious consensus correspondence counterfeit courageous courteous croissant cuisine debris deceive definitely descend
+descendant desiccated desperately diarrhoea dilemma disappoint discipline dissatisfied eccentric ecstasy eligible embarrassment enthusiastic
+entrepreneur etiquette exaggeration exhilarating extraordinary extravagant facetious fascinating fiery fluorescent forfeit fulfil fulfilment gauge
+gorgeous haemorrhage handkerchief harassment hierarchy humorous hygiene hypocrisy illegible independent indict indispensable ingenious inoculate
+irrelevant irresistible jeopardy jewellery kaleidoscope knowledgeable labyrinth liaison licence lieutenant magnificent maintenance manoeuvre
+mathematics mayonnaise medieval meringue millennium minuscule miscellaneous misspell mnemonic mortgage noticeable obsolete occurrence omission
+outrageous parallel paraphernalia perceive permissible perseverance persistent pharaoh phenomenon picturesque plagiarism playwright pneumonia
+precede prestigious procedure psychology publicly pursue quarantine questionnaire raspberry receipt reconnaissance refrigerator rehearsal
+reminisce rendezvous repertoire repetition reservoir resistance rheumatism rhinoceros rhubarb ridiculous sabotage satellite schedule scissors
+seize sergeant siege sieve silhouette simultaneous skilful souvenir sovereign spontaneous strenuous subtle succinct superintendent supersede
+surveillance susceptible symmetry synonym tattoo temporarily tranquillity tyranny ubiquitous unanimous unconscious unnecessary vaccinate vacuum
+vengeance vicious vinaigrette weird wilful withhold wretched`.split(/\s+/)
+
+/** Harder words, added to the grown-ups list to make the expert one. */
+export const EXPERT_EXTRAS = `annihilate bouillon bourgeois camaraderie catarrh chrysanthemum convalescence dachshund diaphragm dichotomy effervescent epitome exacerbate
+extraterrestrial fuchsia hieroglyphics idiosyncrasy impresario inconceivable innocuous isthmus lacquer leprechaun liquefy mausoleum millinery
+moccasin onomatopoeia ophthalmologist paralysed phlegm pneumatic poinsettia prerogative pseudonym pterodactyl quintessential rarefied requiem
+rhetorical rhododendron sacrilegious soliloquy subpoena surreptitious synchronous unparalleled vacillate vignette xylophone`.split(/\s+/)
+
+/** Records of real misspellings that the two lists above were checked against. */
+export const ADULT_SOURCES = [
+  { name: 'Wikipedia’s commonly misspelled words', url: 'https://en.wikipedia.org/wiki/Commonly_misspelled_English_words' },
+  { name: 'Birkbeck spelling error corpus', url: 'https://titan.dcs.bbk.ac.uk/~roger/corpora.html' },
+  { name: 'codespell', url: 'https://github.com/codespell-project/codespell' },
+]

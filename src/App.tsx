@@ -35,7 +35,7 @@ function startBattle(name: string) {
 }
 
 const createGenerator = (settings: Settings, profile: string) =>
-  new SpellingQuestionGenerator(settings.wordList, parseCustomWords(settings.customWords), settings.extraLetters ? 2 : 0, Math.random, profile)
+  new SpellingQuestionGenerator(settings.wordList, parseCustomWords(settings.customWords), settings.tough ? 4 : settings.extraLetters ? 2 : 0, Math.random, profile)
 
 export interface SavedBattle { snapshot: GameSnapshot; spelt: SpeltWord[]; profile: string }
 
@@ -258,7 +258,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
       </footer>
 
       {notice && <div className="toast" role="status">{notice}</div>}
-      {pendingQuestion && !ended && !matchClosed && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.flashScale} onHelped={() => generator.markHelped(pendingQuestion.question)} onMissed={() => generator.markMissed(pendingQuestion.question)} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
+      {pendingQuestion && !ended && !matchClosed && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.tough ? .5 : settings.flashScale} secondLook={!settings.tough} onHelped={() => generator.markHelped(pendingQuestion.question)} onMissed={() => generator.markMissed(pendingQuestion.question)} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
       {(ended || matchClosed) && <div className="modal-backdrop">
         <section className="spelling-modal results" role="dialog" aria-modal="true" aria-labelledby="results-title">
           <h2 id="results-title">{!ended ? 'The battle has stopped' : snapshot.winner === localTeamId ? 'Victory!' : `${opponentName} wins this one`}</h2>
@@ -327,13 +327,15 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart, onMatch
           {settings.wordList === 'custom' && <label className="wide"><span>Type or paste words, with a space or comma between them ({customCount} so far)</span>
             <textarea rows={3} value={settings.customWords} onChange={(event) => onChange({ customWords: event.target.value })} /></label>}
           {!needsWords && <button className="see-words wide" onClick={() => setShowWords(true)}>See the {words.length === 1 ? 'word' : `${words.length} words`} and where they come from</button>}
-          <label><span>Word stays up for</span><select value={settings.flashScale} onChange={(event) => onChange({ flashScale: Number(event.target.value) })}>
+          <label><span>Word stays up for</span><select value={settings.tough ? .5 : settings.flashScale} disabled={settings.tough} onChange={(event) => onChange({ flashScale: Number(event.target.value) })}>
+            {settings.tough && <option value={.5}>Half a split second</option>}
             <option value={1}>A split second</option><option value={2}>A bit longer</option><option value={4}>A few seconds</option>
           </select></label>
           <label><span>Professor Byte is</span><select value={settings.rival} onChange={(event) => onChange({ rival: event.target.value as RivalId })}>
             {RIVALS.map((rival) => <option key={rival.value} value={rival.value}>{rival.label}</option>)}
           </select></label>
-          <label className="wide check-row"><input type="checkbox" checked={settings.extraLetters} onChange={(event) => onChange({ extraLetters: event.target.checked })} /><span>Add two extra letters that don’t belong</span></label>
+          <label className="wide check-row"><input type="checkbox" checked={settings.extraLetters && !settings.tough} disabled={settings.tough} onChange={(event) => onChange({ extraLetters: event.target.checked })} /><span>Add two extra letters that don’t belong</span></label>
+          <label className="wide check-row"><input type="checkbox" checked={settings.tough} onChange={(event) => onChange({ tough: event.target.checked })} /><span>Tough: a quicker flash, four extra letters and no second look</span></label>
         </div>}
         <button className="primary-action" disabled={!chosen || needsWords} onClick={onStart}>{!chosen ? 'Choose who is playing first' : needsWords ? 'Add some words first' : 'Start the battle'}</button>
         {canMatch && <form className="friend" onSubmit={(event) => { event.preventDefault(); if (code.length === CODE_LENGTH) onMatch(code) }}>

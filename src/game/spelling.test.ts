@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildTiers, isReviewDue, loadRecords, parseCustomWords, shuffleLetters, SpellingQuestionGenerator } from './spelling'
-import { COMMON_WORDS, YEAR_3_4, YEAR_5_6 } from './words'
+import { buildTiers, wordsFor, isReviewDue, loadRecords, parseCustomWords, shuffleLetters, SpellingQuestionGenerator } from './spelling'
+import { COMMON_WORDS, EXPERT_EXTRAS, GROWN_UPS, YEAR_3_4, YEAR_5_6 } from './words'
 
 beforeEach(() => {
   const store = new Map<string, string>()
@@ -17,6 +17,16 @@ describe('spelling words', () => {
     expect(new Set(COMMON_WORDS).size).toBe(COMMON_WORDS.length)
     expect(COMMON_WORDS.every((word) => /^[A-Za-z]{2,}$/.test(word))).toBe(true)
     expect(COMMON_WORDS).toContain(new SpellingQuestionGenerator('common').createQuestion(0).word)
+  })
+  it('has 200 grown-ups words and 50 expert ones, none of them in the school lists', () => {
+    const adult = wordsFor('expert')
+    expect([GROWN_UPS.length, adult.length, new Set(adult).size]).toEqual([200, 250, 250])
+    expect(adult.every((word) => /^[a-z]+$/.test(word))).toBe(true)
+    const school = new Set([...YEAR_3_4, ...YEAR_5_6, ...COMMON_WORDS])
+    expect(adult.filter((word) => school.has(word))).toEqual([])
+  })
+  it('keeps the expert extras for the hardest band', () => {
+    expect(buildTiers(wordsFor('expert'))[3]).toEqual(expect.arrayContaining(EXPERT_EXTRAS))
   })
   it('keeps every word across the four bands', () => {
     expect(buildTiers(YEAR_5_6).flat().sort()).toEqual([...YEAR_5_6].sort())

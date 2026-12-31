@@ -9,10 +9,12 @@ export interface Settings {
   rival: RivalId
   flashScale: number
   extraLetters: boolean
+  /** A quicker flash, four extra letters and no second look. Replaces the two settings above. */
+  tough: boolean
 }
 
 export const SETTINGS_KEY = 'spelling-annihilation-settings-v1'
-const DEFAULTS: Settings = { name: '', wordList: 'mixed', customWords: '', rival: 'gentle', flashScale: 1, extraLetters: false }
+const DEFAULTS: Settings = { name: '', wordList: 'mixed', customWords: '', rival: 'gentle', flashScale: 1, extraLetters: false, tough: false }
 
 export function loadSettings(profile = ''): Settings {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(profileKey(SETTINGS_KEY, profile)) || '{}') } } catch { return DEFAULTS }

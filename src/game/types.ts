@@ -1,6 +1,6 @@
 export type TeamId = 'solar' | 'lunar'
 export type Side = 'left' | 'right'
-export type WordListId = 'mixed' | 'common' | 'year34' | 'year56' | 'custom'
+export type WordListId = 'mixed' | 'common' | 'year34' | 'year56' | 'grownups' | 'expert' | 'custom'
 export type TowerType = 'bolt' | 'spray' | 'missile' | 'cluster'
 export type MonsterType = 'scout' | 'runner' | 'brute' | 'titan'
 

@@ -1,5 +1,5 @@
 import type { SpellingQuestion, WordListId } from './types'
-import { COMMON_WORDS, YEAR_3_4, YEAR_5_6 } from './words'
+import { COMMON_WORDS, EXPERT_EXTRAS, GROWN_UPS, YEAR_3_4, YEAR_5_6 } from './words'
 import { profileKey } from '../profiles'
 
 export const WORD_LISTS: { value: WordListId; label: string }[] = [
@@ -7,6 +7,8 @@ export const WORD_LISTS: { value: WordListId; label: string }[] = [
   { value: 'year34', label: 'Years 3 and 4' },
   { value: 'year56', label: 'Years 5 and 6' },
   { value: 'mixed', label: 'Years 3 to 6, mixed' },
+  { value: 'grownups', label: 'Grown-ups' },
+  { value: 'expert', label: 'Expert' },
   { value: 'custom', label: 'My own words' },
 ]
 
@@ -59,11 +61,15 @@ export function parseCustomWords(text: string) {
 export function wordsFor(list: WordListId, customWords: string[] = []) {
   if (list === 'custom' && customWords.length) return customWords
   if (list === 'common') return COMMON_WORDS
+  if (list === 'grownups') return GROWN_UPS
+  if (list === 'expert') return [...GROWN_UPS, ...EXPERT_EXTRAS]
   return list === 'year34' ? YEAR_3_4 : list === 'year56' ? YEAR_5_6 : [...YEAR_3_4, ...YEAR_5_6]
 }
 
 const hardYears = new Set(YEAR_5_6)
-const difficulty = (word: string) => word.length + (hardYears.has(word) ? 2 : 0)
+const expertExtras = new Set(EXPERT_EXTRAS)
+/** The expert extras count as harder than any grown-ups word, however short they are. */
+const difficulty = (word: string) => word.length + (hardYears.has(word) ? 2 : 0) + (expertExtras.has(word) ? 10 : 0)
 
 /** Four equal bands, easiest first, matching the four challenge levels in the original game. */
 export function buildTiers(words: string[]) {

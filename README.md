@@ -1,7 +1,7 @@
 # Spelling Annihilation
 
 A single-player spelling version of [Arithmetic Annihilation: multiplayer](https://github.com/RobinL/arithmetic_annihilation_multiplayer) by Robin Linacre.
-The battle engine, map, artwork and sounds come from that project and are used here with Robin's permission, given in December 2026. This version is free and non-commercial.
+The battle engine, map, artwork and sounds come from that project and are used here with Robin's permission. This version is free and non-commercial.
 
 Neither project has a licence file, so please ask before reusing the code, artwork or sounds.
 

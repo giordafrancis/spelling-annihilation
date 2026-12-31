@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SpellingQuestion } from '../game/types'
 import { assetUrl } from '../game/config'
-import { canSpeak, say } from '../speech'
+import { canSpeak, say, stopSpeaking } from '../speech'
 
 interface Props {
   title: string
@@ -55,7 +55,7 @@ export function SpellingModal({ title, question, flashScale, secondLook, hearOnl
   useEffect(() => {
     if (!hearOnly) return
     say(word)
-    return () => speechSynthesis.cancel()
+    return stopSpeaking
   }, [hearOnly, word])
 
   const full = slots.every((slot) => slot !== null)

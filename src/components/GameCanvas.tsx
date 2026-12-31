@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { assetUrl, baseCell, baseCentre, cellCentre, cellHeight, cellWidth, getTowerStats, isBaseFootprintCell, isCellOnTeamSide, MONSTER_META, TEAM_META, terrainAt, TOWER_META, WORLD } from '../game/config'
 import { CanvasProjectileEffects } from '../game/canvasProjectileEffects'
+import { isSpeaking } from '../speech'
 import type { GameSnapshot, MonsterType, ProjectileState, TeamId, TowerType, UnitState } from '../game/types'
 
 interface Props {
@@ -220,6 +221,7 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
     }
 
     const playImpactSound = (death = false) => {
+      if (isSpeaking()) return
       const now = performance.now()
       if (now - soundAtRef.current < 115) return
       soundAtRef.current = now
@@ -229,6 +231,7 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
     }
 
     const playShotSound = () => {
+      if (isSpeaking()) return
       const now = performance.now()
       if (now - shotSoundAtRef.current < 70) return
       shotSoundAtRef.current = now

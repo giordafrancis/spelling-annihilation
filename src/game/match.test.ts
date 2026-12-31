@@ -78,6 +78,7 @@ describe('two-player matches', () => {
     const { host, guest } = await startBattle()
     expect(host.match.teamId).toBe('solar')
     expect(guest.match.teamId).toBe('lunar')
+    expect([host.engine.snapshot().overtime, guest.engine.snapshot().overtime]).toEqual([true, true])
     host.match.play({ kind: 'upgradeSpawner', teamId: 'solar', type: 'scout' })
     guest.match.play({ kind: 'upgradeSpawner', teamId: 'lunar', type: 'runner' })
     guest.match.play({ kind: 'buildTower', teamId: 'lunar', type: 'bolt', col: 23, row: 3 })

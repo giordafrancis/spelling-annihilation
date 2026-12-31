@@ -4,7 +4,7 @@ import { Lobby } from './components/Lobby'
 import { SpellingModal } from './components/SpellingModal'
 import { WordListDialog } from './components/WordListDialog'
 import { RIVALS, runBotMove, type RivalId } from './game/bot'
-import { getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, isCellOnTeamSide, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, TOWER_TYPES } from './game/config'
+import { isOvertime, OVERTIME, getMaxTowerLevel, getTowerUpgradeChallenge, isBaseFootprintCell, isCellOnTeamSide, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, TOWER_TYPES } from './game/config'
 import { GameEngine } from './game/engine'
 import { cleanCode, CODE_LENGTH, Match, type MatchView } from './game/match'
 import { canSpeak, say } from './speech'
@@ -232,7 +232,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
       <header className="game-header">
         <div className="mini-brand"><span>Sp</span><strong>Spelling<br />Annihilation</strong></div>
         <PlayerHud teamId={localTeamId} snapshot={snapshot} label="YOU" />
-        <div className="match-clock"><span>{formatTime(snapshot.elapsedMs)}</span><small>{spelt.length} {spelt.length === 1 ? 'word' : 'words'} spelt</small></div>
+        <div className={isOvertime(snapshot) ? 'match-clock is-overtime' : 'match-clock'}><span>{formatTime(snapshot.elapsedMs)}</span><small>{spelt.length} {spelt.length === 1 ? 'word' : 'words'} spelt</small></div>
         <PlayerHud teamId={opponentTeam} snapshot={snapshot} label="RIVAL" />
         <button className="exit-button" onClick={leave} aria-label="Leave the battle">×</button>
       </header>
@@ -258,6 +258,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
         <div className="battle-log"><p>{snapshot.events[0] || 'Build towers and send monsters to the rival base.'}</p></div>
       </footer>
 
+      {isOvertime(snapshot) && !ended && !matchClosed && snapshot.elapsedMs < OVERTIME.startsAtMs + 8000 && <div className="rally-banner" role="status">OVERTIME! New monsters get tougher every minute</div>}
       {notice && <div className="toast" role="status">{notice}</div>}
       {pendingQuestion && !ended && !matchClosed && <SpellingModal key={pendingQuestion.question.word} title={pendingQuestion.title} question={pendingQuestion.question} flashScale={settings.tough ? .5 : settings.flashScale} secondLook={!settings.tough} hearOnly={settings.hearOnly && canSpeak} onHelped={() => generator.markHelped(pendingQuestion.question)} onMissed={() => generator.markMissed(pendingQuestion.question)} onCancel={() => setPendingQuestion(null)} onCorrect={finishWord} />}
       {(ended || matchClosed) && <div className="modal-backdrop">

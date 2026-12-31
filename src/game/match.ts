@@ -193,7 +193,7 @@ export class Match {
   /** Starts a battle, or another one. Only the host can. */
   start() {
     if (this.role !== 'host' || this.view.players.length !== 2 || !this.connection?.open) return
-    const engine = new GameEngine(this.view.players)
+    const engine = new GameEngine(this.view.players, undefined, true)
     this.send({ kind: 'start', snapshot: engine.snapshot() })
     this.begin(engine)
   }

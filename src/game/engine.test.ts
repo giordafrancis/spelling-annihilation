@@ -86,4 +86,26 @@ describe('GameEngine', () => {
     }
     expect(sawVolley).toBe(true)
   })
+
+  it('makes new monsters tougher in overtime, but only when the battle has it', () => {
+    const healthAt = (minutes: number, overtime: boolean) => {
+      const snapshot = new GameEngine(players, undefined, overtime).snapshot()
+      const tick = minutes * 1500 - 1
+      const engine = GameEngine.fromSnapshot({ ...snapshot, tick, elapsedMs: tick * 40 })
+      engine.step(40)
+      engine.apply({ kind: 'deliverMonster', teamId: 'solar', type: 'titan', lane: 0 })
+      return engine.snapshot().units[0].health
+    }
+    expect([1, 9.9, 10, 12, 20].map((minutes) => healthAt(minutes, false))).toEqual([288, 288, 288, 288, 288])
+    expect(healthAt(9.9, true)).toBe(288)
+    expect(healthAt(10, true)).toBeGreaterThan(288)
+    expect(healthAt(12, true)).toBeGreaterThan(healthAt(10, true))
+    expect(healthAt(20, true)).toBeGreaterThan(288 * 20)
+  })
+  it('announces overtime once', () => {
+    const snapshot = new GameEngine(players, undefined, true).snapshot()
+    const engine = GameEngine.fromSnapshot({ ...snapshot, tick: 14_990, elapsedMs: 14_990 * 40 })
+    for (let step = 0; step < 100; step += 1) engine.step(40)
+    expect(engine.snapshot().events.filter((event) => event.startsWith('Overtime'))).toHaveLength(1)
+  })
 })

@@ -177,6 +177,18 @@ export const BALANCE_RULES = {
   baseShieldWeight: 0.35,
 } as const
 
+/** In overtime, each new monster has more health than those of the minute before. */
+export const OVERTIME = { startsAtMs: 10 * 60_000, growthPerMinute: 1.4 }
+
+export const isOvertime = (battle: { overtime?: boolean; elapsedMs: number }) => Boolean(battle.overtime) && battle.elapsedMs >= OVERTIME.startsAtMs
+
+/** How many times its usual health a new monster gets. Multiplied step by step so that every device agrees. */
+export function monsterToughness(battle: { overtime?: boolean; elapsedMs: number }) {
+  let toughness = 1
+  if (isOvertime(battle)) for (let at = OVERTIME.startsAtMs; at <= battle.elapsedMs; at += 60_000) toughness *= OVERTIME.growthPerMinute
+  return toughness
+}
+
 export const cellWidth = (WORLD.mapRight - WORLD.mapLeft) / WORLD.cols
 export const cellHeight = (WORLD.mapBottom - WORLD.mapTop) / WORLD.rows
 

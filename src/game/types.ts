@@ -110,6 +110,8 @@ export interface GameSnapshot {
   explosions: ExplosionState[]
   pendingActions: ScheduledAction[]
   events: string[]
+  /** Two-player battles have overtime, so that strong defences cannot hold for ever. */
+  overtime?: boolean
 }
 
 export type GameAction =

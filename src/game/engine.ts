@@ -1,6 +1,6 @@
 import {
   BALANCE_RULES, baseCell, cellCentre, cellHeight, cellWidth, getMaxTowerLevel, getTowerStats, isBaseFootprintCell,
-  isCellOnTeamSide, MONSTER_META, MONSTER_TYPES, TEAM_META, terrainAt, TOWER_META, WORLD,
+  isCellOnTeamSide, monsterToughness, MONSTER_META, MONSTER_TYPES, OVERTIME, TEAM_META, terrainAt, TOWER_META, WORLD,
 } from './config'
 import {
   buildFlowField, costAt, hasLineOfSight, isBlocked, raycastCells, sampleDirection, TERRAIN_SPEED, worldToCell,
@@ -87,7 +87,7 @@ export class GameEngine {
   private flowFields!: Record<TeamId, FlowField>
   private emergencyFlowFields!: Record<TeamId, FlowField>
 
-  constructor(players: PlayerProfile[], restored?: GameSnapshot) {
+  constructor(players: PlayerProfile[], restored?: GameSnapshot, overtime = false) {
     if (restored) {
       this.state = clone(restored)
       this.nextId = Math.max(0, ...this.state.towers.map((item) => item.id), ...this.state.units.map((item) => item.id), ...this.state.projectiles.map((item) => item.id), ...this.state.explosions.map((item) => item.id)) + 1
@@ -103,6 +103,7 @@ export class GameEngine {
         },
         players, towers: [], units: [], spawners, projectiles: [], explosions: [], pendingActions: [],
         events: ['Battle stations! Build towers and awaken your monster generators.'],
+        ...(overtime && { overtime }),
       }
     }
     this.rebuildFlowFields()
@@ -148,6 +149,7 @@ export class GameEngine {
     this.state.pendingActions = this.state.pendingActions.filter((command) => command.tick > this.state.tick)
     for (const command of due) this.applyAction(command.action)
     const dt = bounded / 1000
+    if (this.state.overtime && this.state.elapsedMs === OVERTIME.startsAtMs) this.addEvent('Overtime! New monsters get tougher every minute.')
     this.updateBalance()
     this.updateSpawners(dt)
     this.updateUnits(dt)
@@ -220,10 +222,11 @@ export class GameEngine {
     if (lane < 0 || lane >= WORLD.laneY.length) return false
     const meta = MONSTER_META[type]
     const row = [1, 3, 5, 7, 9][lane]
+    const health = Math.round(meta.health * monsterToughness(this.state))
     const point = cellCentre(teamId === 'solar' ? 0 : WORLD.cols - 1, row)
     this.state.units.push({
       id: this.nextId++, teamId, type, lane, x: point.x, y: point.y, vx: 0, vy: 0,
-      health: meta.health, maxHealth: meta.health, radius: meta.radius, hurtFlashMs: 0, lastProgressDistance: Number.POSITIVE_INFINITY,
+      health, maxHealth: health, radius: meta.radius, hurtFlashMs: 0, lastProgressDistance: Number.POSITIVE_INFINITY,
       stalledSeconds: 0, panicSecondsRemaining: 0, panicStartDistance: Number.POSITIVE_INFINITY, isStuck: false,
     })
     return true

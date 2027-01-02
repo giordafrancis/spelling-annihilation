@@ -152,9 +152,18 @@ button:disabled { cursor: default; }
 .guide-count { border-radius: 99px; padding: 4px 12px; color: #f8f1d6; background: #183426; font-size: 14px; font-weight: 800; white-space: nowrap; }
 .guide h2 { margin: 0; font: 700 20px/1.2 'Chakra Petch', sans-serif; }.guide p { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
 .guide-actions { display: flex; gap: 8px; }.guide-actions button { min-height: 46px; border: 1px solid rgba(24,52,38,.4); border-radius: 12px; padding: 0 18px; background: none; font-size: 16px; font-weight: 800; cursor: pointer; }.guide-actions .check-button { border-color: #183426; color: #f8f1d6; background: #183426; }
-.guide-goal .player-hud, .guide-monster .monster-launch-rail.is-local .monster-launch:first-child .monster-launch-button { outline: 3px solid #fff3b8; animation: guide-pulse 1.2s infinite alternate; }
-.guide-tower .battle-stage::after { content: ''; position: absolute; inset: 0 50% 0 0; border: 4px solid #fff3b8; pointer-events: none; animation: guide-pulse 1.2s infinite alternate; }
-@keyframes guide-pulse { from { box-shadow: 0 0 0 0 rgba(255,189,62,.15); } to { box-shadow: 0 0 0 6px rgba(255,189,62,.6); } }
+.guide-goal .player-hud { outline: 3px solid #fff3b8; animation: guide-pulse .7s infinite alternate; }
+.guide-tower .battle-stage::after { content: ''; position: absolute; inset: 0 50% 0 0; border: 6px solid #fff3b8; background: rgba(255,243,184,.2); pointer-events: none; animation: guide-flash .7s infinite alternate; }
+.guide-tower .battle-stage::before, .guide-monster .is-local .monster-launch:first-child::after { content: ''; position: absolute; z-index: 3; width: 72px; height: 90px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 90'%3E%3Cpath d='M24 5h24v39h19L36 85 5 44h19z' fill='%23ffbd3e' stroke='%23132018' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; animation: guide-bounce .5s infinite alternate ease-in-out; }
+/* The arrow points down at a clear square beside the base. */
+.guide-tower .battle-stage::before { top: calc(47% - 90px); left: calc(20.8% - 36px); }
+.guide-monster .is-local .monster-launch { position: relative; }
+.guide-monster .is-local .monster-launch:first-child::after { top: calc(50% - 45px); left: calc(100% + 8px); rotate: 90deg; --bounce: 22px 0; }
+.guide-monster .is-local .monster-launch:first-child .monster-launch-button { outline: 4px solid #fff3b8; background: var(--solar); animation: guide-blink .5s infinite alternate; }
+@keyframes guide-pulse { from { box-shadow: 0 0 0 0 rgba(255,189,62,.2); } to { box-shadow: 0 0 0 8px rgba(255,189,62,.85); } }
+@keyframes guide-flash { from { border-color: rgba(255,243,184,.35); background: rgba(255,243,184,0); } to { border-color: #fff3b8; background: rgba(255,243,184,.42); } }
+@keyframes guide-blink { from { background: rgba(255,255,255,.1); transform: scale(1); } to { background: var(--solar); transform: scale(1.18); } }
+@keyframes guide-bounce { from { translate: 0 0; } to { translate: var(--bounce, 0 -22px); } }
 @media (max-width: 1000px) {
   .setup-shell { grid-template-columns: minmax(0, 1fr); }.setup-art { display: none; }
   .mini-brand strong, .battle-log { display: none; }.command-deck { grid-template-columns: minmax(0, 1fr); }
@@ -163,7 +172,7 @@ button:disabled { cursor: default; }
   .setup-card { padding: 24px 18px; }.setup-fields { grid-template-columns: minmax(0, 1fr); }.brand-mark { width: 56px; height: 56px; font-size: 26px; }
   .game-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px; }.mini-brand { display: none; }.player-hud { display: block; }
   .arena-layout { grid-template-columns: 58px minmax(0, 1fr) 58px; }.battle-stage { overflow-x: auto; }.battle-canvas { width: 900px; margin: 0; }.launch-arrow { display: none; }
-  .guide { grid-template-columns: auto minmax(0, 1fr); }.guide-copy { grid-column: 1 / -1; grid-row: 2; }.guide-actions { justify-self: end; }.guide-tower .battle-stage::after { right: auto; width: 450px; }
+  .guide { grid-template-columns: auto minmax(0, 1fr); }.guide-copy { grid-column: 1 / -1; grid-row: 2; }.guide-actions { justify-self: end; }.guide-tower .battle-stage::after { right: auto; width: 450px; }.guide-tower .battle-stage::before { top: 58px; left: 104px; }
   .tower-picker { flex-wrap: wrap; }.deck-title { width: 100%; flex-basis: 100%; }.tower-card { flex-basis: 45%; }
   .spelling-modal { padding: 22px 12px; }.letter-tiles button { width: 46px; height: 52px; font-size: 26px; }
 }

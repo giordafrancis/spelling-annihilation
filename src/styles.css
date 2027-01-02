@@ -145,6 +145,16 @@ button:disabled { cursor: default; }
 .word-list .modal-close { position: sticky; float: right; top: 0; right: 0; margin: -12px -12px 0 0; border-radius: 50%; background: #10301f; color: var(--ink); }
 .results h2 { font-size: 34px; }.results h3 { margin: 18px 0 10px; font-size: 17px; }.results .word-chips { justify-content: center; margin-bottom: 24px; }
 .results-score { font-size: 19px; }
+
+/* Walk-through for new players */
+.how-to-play { margin-top: 14px; }
+.guide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; max-width: 1540px; margin: 0 auto 7px; border-radius: 12px; padding: 12px 16px; color: #183426; background: #f8f1d6; }
+.guide-count { border-radius: 99px; padding: 4px 12px; color: #f8f1d6; background: #183426; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.guide h2 { margin: 0; font: 700 20px/1.2 'Chakra Petch', sans-serif; }.guide p { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
+.guide-actions { display: flex; gap: 8px; }.guide-actions button { min-height: 46px; border: 1px solid rgba(24,52,38,.4); border-radius: 12px; padding: 0 18px; background: none; font-size: 16px; font-weight: 800; cursor: pointer; }.guide-actions .check-button { border-color: #183426; color: #f8f1d6; background: #183426; }
+.guide-goal .player-hud, .guide-monster .monster-launch-rail.is-local .monster-launch:first-child .monster-launch-button { outline: 3px solid #fff3b8; animation: guide-pulse 1.2s infinite alternate; }
+.guide-tower .battle-stage::after { content: ''; position: absolute; inset: 0 50% 0 0; border: 4px solid #fff3b8; pointer-events: none; animation: guide-pulse 1.2s infinite alternate; }
+@keyframes guide-pulse { from { box-shadow: 0 0 0 0 rgba(255,189,62,.15); } to { box-shadow: 0 0 0 6px rgba(255,189,62,.6); } }
 @media (max-width: 1000px) {
   .setup-shell { grid-template-columns: minmax(0, 1fr); }.setup-art { display: none; }
   .mini-brand strong, .battle-log { display: none; }.command-deck { grid-template-columns: minmax(0, 1fr); }
@@ -153,7 +163,8 @@ button:disabled { cursor: default; }
   .setup-card { padding: 24px 18px; }.setup-fields { grid-template-columns: minmax(0, 1fr); }.brand-mark { width: 56px; height: 56px; font-size: 26px; }
   .game-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px; }.mini-brand { display: none; }.player-hud { display: block; }
   .arena-layout { grid-template-columns: 58px minmax(0, 1fr) 58px; }.battle-stage { overflow-x: auto; }.battle-canvas { width: 900px; margin: 0; }.launch-arrow { display: none; }
+  .guide { grid-template-columns: auto minmax(0, 1fr); }.guide-copy { grid-column: 1 / -1; grid-row: 2; }.guide-actions { justify-self: end; }.guide-tower .battle-stage::after { right: auto; width: 450px; }
   .tower-picker { flex-wrap: wrap; }.deck-title { width: 100%; flex-basis: 100%; }.tower-card { flex-basis: 45%; }
   .spelling-modal { padding: 22px 12px; }.letter-tiles button { width: 46px; height: 52px; font-size: 26px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GameCanvas } from './components/GameCanvas'
+import { Guide, type GuideStep } from './components/Guide'
 import { Lobby } from './components/Lobby'
 import { SpellingModal } from './components/SpellingModal'
 import { WordListDialog } from './components/WordListDialog'
@@ -50,6 +51,8 @@ export default function App({ saved }: { saved?: SavedBattle }) {
   const [pendingQuestion, setPendingQuestion] = useState<PendingQuestion | null>(null)
   const [spelt, setSpelt] = useState<SpeltWord[]>(saved?.spelt ?? [])
   const [notice, setNotice] = useState('')
+  /** The walk-through for new players. Never used in two-player battles. */
+  const [guide, setGuide] = useState<'goal' | 'play' | null>(null)
   /** Set in two-player battles only. */
   const [match, setMatch] = useState<Match | null>(null)
   const [matchView, setMatchView] = useState<MatchView | null>(null)
@@ -58,7 +61,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
   const matchClosed = matchView?.phase === 'closed'
   const pausedRef = useRef(false)
   // Two-player battles keep running while either player spells.
-  const paused = match ? matchClosed : pendingQuestion !== null
+  const paused = match ? matchClosed : pendingQuestion !== null || guide !== null
 
   useEffect(() => { pausedRef.current = paused }, [paused])
 
@@ -129,9 +132,18 @@ export default function App({ saved }: { saved?: SavedBattle }) {
     setEngine(next)
   }
 
-  const start = () => {
+  const start = (showGuide = false) => {
     if (match) match.start()
-    else if (profiles.active !== null) begin(startBattle(playerName(settings)))
+    else if (profiles.active !== null) {
+      const isNew = !settings.guideSeen && Object.keys(loadRecords(profiles.active)).length === 0
+      setGuide(showGuide || isNew ? 'goal' : null)
+      begin(startBattle(playerName(settings)))
+    }
+  }
+
+  const endGuide = () => {
+    setGuide(null)
+    changeSettings({ guideSeen: true })
   }
 
   /** Makes a match, or joins one if there is a code. */
@@ -153,6 +165,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
     // Someone else may be next, so ask again.
     setProfiles({ ...profiles, active: null })
     leaveMatch()
+    setGuide(null)
     setEngine(null)
     setSnapshot(null)
     setPendingQuestion(null)
@@ -227,8 +240,12 @@ export default function App({ saved }: { saved?: SavedBattle }) {
   const opponentName = snapshot.players.find((player) => player.teamId === opponentTeam)?.name
   const ended = snapshot.status === 'ended'
   const firstTime = spelt.filter((item) => item.clean).length
+  const guideStep: GuideStep | null = !guide || ended ? null
+    : guide === 'goal' ? 'goal'
+      : !snapshot.towers.some((tower) => tower.teamId === localTeamId) ? 'tower'
+        : !snapshot.spawners.some((spawner) => spawner.teamId === localTeamId && spawner.level > 0) ? 'monster' : 'ready'
   return (
-    <main className={`game-shell local-${localTeamId} ${match ? 'is-match' : ''}`}>
+    <main className={`game-shell local-${localTeamId} ${match ? 'is-match' : ''} ${guideStep ? `guide-${guideStep}` : ''}`}>
       <header className="game-header">
         <div className="mini-brand"><span>Sp</span><strong>Spelling<br />Annihilation</strong></div>
         <PlayerHud teamId={localTeamId} snapshot={snapshot} label="YOU" />
@@ -236,6 +253,8 @@ export default function App({ saved }: { saved?: SavedBattle }) {
         <PlayerHud teamId={opponentTeam} snapshot={snapshot} label="RIVAL" />
         <button className="exit-button" onClick={leave} aria-label="Leave the battle">×</button>
       </header>
+
+      {guideStep && <Guide step={guideStep} onNext={() => guideStep === 'goal' ? setGuide('play') : endGuide()} onSkip={endGuide} />}
 
       <div className="arena-layout">
         <MonsterLaunchRail teamId="solar" localTeamId={localTeamId} snapshot={snapshot} onChoose={chooseSpawner} />
@@ -267,7 +286,7 @@ export default function App({ saved }: { saved?: SavedBattle }) {
           {matchClosed && <p>{matchView.status}</p>}
           <p className="results-score">{spelt.length ? `You spelt ${firstTime} of ${spelt.length} words right first time.` : 'No words spelt this time.'}</p>
           {firstTime < spelt.length && <><h3>Words to practise</h3><WordChips words={[...new Set(spelt.filter((item) => !item.clean).map((item) => item.word))]} /></>}
-          <div className="spelling-actions"><button onClick={leave}>{match ? 'Leave' : 'Change settings'}</button>{!matchClosed && match?.role !== 'guest' && <button className="check-button" onClick={start}>Play again</button>}</div>
+          <div className="spelling-actions"><button onClick={leave}>{match ? 'Leave' : 'Change settings'}</button>{!matchClosed && match?.role !== 'guest' && <button className="check-button" onClick={() => start()}>Play again</button>}</div>
           {!matchClosed && match?.role === 'guest' && <p>{opponentName} can start another battle.</p>}
         </section>
       </div>}
@@ -298,7 +317,7 @@ function PlayerPicker({ profiles, name, onProfiles }: { profiles: Profiles; name
   </div>
 }
 
-function HomeScreen({ profiles, onProfiles, settings, onChange, onStart, onMatch }: { profiles: Profiles; onProfiles: (profiles: Profiles) => void; settings: Settings; onChange: (change: Partial<Settings>) => void; onStart: () => void; onMatch: (code?: string) => void }) {
+function HomeScreen({ profiles, onProfiles, settings, onChange, onStart, onMatch }: { profiles: Profiles; onProfiles: (profiles: Profiles) => void; settings: Settings; onChange: (change: Partial<Settings>) => void; onStart: (showGuide?: boolean) => void; onMatch: (code?: string) => void }) {
   const records = useMemo(() => profiles.active === null ? {} : loadRecords(profiles.active), [profiles.active])
   const practise = Object.keys(records).filter((word) => records[word].needs > 0).sort()
   const known = Object.values(records).filter((record) => record.clean > 0 && record.needs === 0).length
@@ -340,7 +359,8 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart, onMatch
           <label className="wide check-row"><input type="checkbox" checked={settings.tough} onChange={(event) => onChange({ tough: event.target.checked })} /><span>Tough: a quicker flash, four extra letters and no second look</span></label>
           {canSpeak && <label className="wide check-row"><input type="checkbox" checked={settings.hearOnly} onChange={(event) => { onChange({ hearOnly: event.target.checked }); if (event.target.checked) say('Listen for the word') }} /><span>Hear the word instead of seeing it (turn the sound on)</span></label>}
         </div>}
-        <button className="primary-action" disabled={!chosen || needsWords} onClick={onStart}>{!chosen ? 'Choose who is playing first' : needsWords ? 'Add some words first' : 'Start the battle'}</button>
+        <button className="primary-action" disabled={!chosen || needsWords} onClick={() => onStart()}>{!chosen ? 'Choose who is playing first' : needsWords ? 'Add some words first' : 'Start the battle'}</button>
+        {chosen && !needsWords && <button className="see-words how-to-play" onClick={() => onStart(true)}>Show me how to play</button>}
         {canMatch && <form className="friend" onSubmit={(event) => { event.preventDefault(); if (code.length === CODE_LENGTH) onMatch(code) }}>
           <h2>Or play against someone you know</h2>
           <button type="button" onClick={() => onMatch()}>Make a match</button>

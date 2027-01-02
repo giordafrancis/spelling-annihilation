@@ -1,6 +1,9 @@
-import { TOWER_TYPES, WORLD } from './config'
+import { TOWER_TYPES as ALL_TOWER_TYPES, WORLD } from './config'
 import type { GameEngine } from './engine'
 import type { GameSnapshot } from './types'
+
+/** Walls placed here and there would do nothing, so the computer does not use them. */
+const TOWER_TYPES = ALL_TOWER_TYPES.filter((type) => type !== 'wall')
 
 export type RivalId = 'gentle' | 'steady' | 'fierce'
 

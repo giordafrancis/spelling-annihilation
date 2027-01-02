@@ -200,6 +200,10 @@ export default function App({ saved }: { saved?: SavedBattle }) {
     const existing = snapshot.towers.find((tower) => tower.col === col && tower.row === row)
     if (existing) {
       if (existing.teamId !== localTeamId) return
+      if (existing.type === 'wall') {
+        flashNotice('Walls can’t be upgraded.')
+        return
+      }
       if (existing.level >= getMaxTowerLevel(existing.type)) {
         flashNotice('That tower is already at maximum power.')
         return
@@ -251,7 +255,10 @@ export default function App({ saved }: { saved?: SavedBattle }) {
         <PlayerHud teamId={localTeamId} snapshot={snapshot} label="YOU" />
         <div className={isOvertime(snapshot) ? 'match-clock is-overtime' : 'match-clock'}><span>{formatTime(snapshot.elapsedMs)}</span><small>{spelt.length} {spelt.length === 1 ? 'word' : 'words'} spelt</small></div>
         <PlayerHud teamId={opponentTeam} snapshot={snapshot} label="RIVAL" />
-        <button className="exit-button" onClick={leave} aria-label="Leave the battle">×</button>
+        <div className="header-buttons">
+          <button className="sound-button" aria-label="Monster sounds" title={`Monster sounds: ${settings.monsterSounds ? 'on' : 'off'}`} aria-pressed={settings.monsterSounds} onClick={() => changeSettings({ monsterSounds: !settings.monsterSounds })}>{settings.monsterSounds ? '🔊' : '🔇'}</button>
+          <button className="exit-button" onClick={leave} aria-label="Leave the battle">×</button>
+        </div>
       </header>
 
       {guideStep && <Guide step={guideStep} onNext={() => guideStep === 'goal' ? setGuide('play') : endGuide()} onSkip={endGuide} />}
@@ -259,14 +266,14 @@ export default function App({ saved }: { saved?: SavedBattle }) {
       <div className="arena-layout">
         <MonsterLaunchRail teamId="solar" localTeamId={localTeamId} snapshot={snapshot} onChoose={chooseSpawner} />
         <section className="battle-stage">
-          <GameCanvas snapshot={snapshot} localTeamId={localTeamId} selectedTower={selectedTower} onGridClick={handleGridClick} />
+          <GameCanvas snapshot={snapshot} localTeamId={localTeamId} selectedTower={selectedTower} monsterSounds={settings.monsterSounds} onGridClick={handleGridClick} />
         </section>
         <MonsterLaunchRail teamId="lunar" localTeamId={localTeamId} snapshot={snapshot} onChoose={chooseSpawner} />
       </div>
 
       <footer className="command-deck">
         <div className="tower-picker">
-          <div className="deck-title"><strong>Choose a tower</strong><small>then tap your half of the map. Tap a tower to upgrade it.</small></div>
+          <div className="deck-title"><strong>Choose a tower</strong><small>{selectedTower === 'wall' ? 'A wall blocks rival monsters. If there is no way round, they knock it down.' : 'then tap your half of the map. Tap a tower to upgrade it.'}</small></div>
           {TOWER_TYPES.map((type) => {
             const meta = TOWER_META[type]
             return <button key={type} aria-pressed={selectedTower === type} className={selectedTower === type ? 'tower-card is-selected' : 'tower-card'} onClick={() => setSelectedTower(type)}>
@@ -372,7 +379,7 @@ function HomeScreen({ profiles, onProfiles, settings, onChange, onStart, onMatch
           <p>{known} {known === 1 ? 'word' : 'words'} spelt right first time so far.{reviews > 0 && ` ${reviews} ready to check again today.`}{practise.length > 0 && ' These will come back for more practice:'}</p>
           {practise.length > 0 && <WordChips words={practise} />}
         </div>}
-        <p className="credit">Based on <a href="https://github.com/RobinL/arithmetic_annihilation_multiplayer" target="_blank" rel="noreferrer">Arithmetic Annihilation</a> by Robin Linacre</p>
+        <p className="credit">Based on <a href="https://github.com/RobinL/arithmetic_annihilation_multiplayer" target="_blank" rel="noreferrer">Arithmetic Annihilation</a> by Robin Linacre (<a href="./LICENSE.txt" target="_blank" rel="noreferrer">MIT licence</a>)</p>
       </section>
       {showWords && <WordListDialog list={settings.wordList} customWords={customWords} onClose={() => setShowWords(false)} />}
       <aside className="setup-art" aria-hidden="true">

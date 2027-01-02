@@ -1,9 +1,9 @@
 import {
   BALANCE_RULES, baseCell, cellCentre, cellHeight, cellWidth, getMaxTowerLevel, getTowerStats, isBaseFootprintCell,
-  isCellOnTeamSide, monsterToughness, MONSTER_META, MONSTER_TYPES, OVERTIME, TEAM_META, terrainAt, TOWER_META, WORLD,
+  isCellOnTeamSide, monsterToughness, MONSTER_META, MONSTER_TYPES, OVERTIME, TEAM_META, terrainAt, TOWER_META, WALL_HEALTH, WORLD,
 } from './config'
 import {
-  buildFlowField, costAt, hasLineOfSight, isBlocked, raycastCells, sampleDirection, TERRAIN_SPEED, worldToCell,
+  buildFlowField, costAt, hasLineOfSight, isBlocked, raycastCells, sampleDirection, TERRAIN_SPEED, wallAt, worldToCell,
   type FlowField,
 } from './pathfinding'
 import type {
@@ -178,7 +178,7 @@ export class GameEngine {
     if (action.col < 0 || action.col >= WORLD.cols || action.row < 0 || action.row >= WORLD.rows) return false
     if (terrainAt(action.col, action.row) === 'tree' || isBaseFootprintCell(action.col, action.row)) return false
     if (this.state.towers.some((tower) => tower.col === action.col && tower.row === action.row)) return false
-    const tower: TowerState = { id: this.nextId++, teamId: action.teamId, type: action.type, level: 1, col: action.col, row: action.row, cooldownMs: 0 }
+    const tower: TowerState = { id: this.nextId++, teamId: action.teamId, type: action.type, level: 1, col: action.col, row: action.row, cooldownMs: 0, ...(action.type === 'wall' && { health: WALL_HEALTH }) }
     this.state.towers.push(tower)
     this.rebuildFlowFields()
     this.addEvent(`${TEAM_META[action.teamId].name} built a ${TOWER_META[action.type].name}.`)
@@ -238,6 +238,7 @@ export class GameEngine {
       const activeField = unit.isStuck ? this.emergencyFlowFields[unit.teamId] : this.flowFields[unit.teamId]
       const desired = sampleDirection(activeField, unit)
       const cell = worldToCell(unit)
+      if (cell && this.attackWall(unit, { col: cell.col + Math.round(desired.x), row: cell.row + Math.round(desired.y) }, desired, dt)) continue
       const speed = MONSTER_META[unit.type].speed * (cell ? TERRAIN_SPEED[terrainAt(cell.col, cell.row)] : 1)
       unit.vx += (desired.x * speed - unit.vx) * Math.min(1, dt * 4.2)
       unit.vy += (desired.y * speed - unit.vy) * Math.min(1, dt * 4.2)
@@ -260,7 +261,8 @@ export class GameEngine {
       unit.x += (unit.vx + separationX) * dt
       unit.y += (unit.vy + separationY) * dt
       const nextCell = worldToCell(unit)
-      if (!nextCell || isBlocked(nextCell.col, nextCell.row)) {
+      const entersWall = nextCell && (nextCell.col !== cell?.col || nextCell.row !== cell.row) && wallAt(unit.teamId, this.state.towers, nextCell)
+      if (!nextCell || isBlocked(nextCell.col, nextCell.row) || entersWall) {
         unit.x = previousX; unit.y = previousY; unit.vx *= -.18; unit.vy *= -.18
       }
       this.updateStuckState(unit, dt)
@@ -277,6 +279,25 @@ export class GameEngine {
         this.addEvent(`${TEAM_META[unit.teamId].name} wins the battle!`)
       }
     }
+  }
+
+  /** A monster whose way is shut stops at the wall and wears it down until it falls. */
+  private attackWall(unit: UnitState, ahead: { col: number; row: number }, direction: { x: number; y: number }, dt: number) {
+    const wall = wallAt(unit.teamId, this.state.towers, ahead)
+    if (!wall) return false
+    const centre = cellCentre(wall.col, wall.row)
+    const gap = Math.abs(direction.x) > Math.abs(direction.y) ? Math.abs(centre.x - unit.x) - cellWidth / 2 : Math.abs(centre.y - unit.y) - cellHeight / 2
+    if (gap > unit.radius) return false
+    unit.vx = 0
+    unit.vy = 0
+    unit.stalledSeconds = 0
+    wall.health = Math.max(0, (wall.health ?? WALL_HEALTH) - MONSTER_META[unit.type].baseDamage * dt)
+    if (wall.health <= 0) {
+      this.state.towers = this.state.towers.filter((tower) => tower !== wall)
+      this.rebuildFlowFields()
+      this.addEvent(`A ${TEAM_META[wall.teamId].name} wall fell!`)
+    }
+    return true
   }
 
   private updateStuckState(unit: UnitState, dt: number) {
@@ -307,6 +328,7 @@ export class GameEngine {
 
   private updateTowers(dtMs: number) {
     for (const tower of this.state.towers) {
+      if (tower.type === 'wall') continue
       tower.cooldownMs -= dtMs
       if (tower.cooldownMs > 0) continue
       const stats = getTowerStats(tower)
@@ -470,7 +492,7 @@ export class GameEngine {
     const data = {
       tick: this.state.tick, status: this.state.status, winner: this.state.winner,
       teams: Object.values(this.state.teams).map((team) => [team.id, stableNumber(team.baseHealth), stableNumber(team.comebackBoost)]),
-      towers: this.state.towers.map((tower) => [tower.id, tower.teamId, tower.type, tower.level, tower.col, tower.row, stableNumber(tower.cooldownMs)]),
+      towers: this.state.towers.map((tower) => [tower.id, tower.teamId, tower.type, tower.level, tower.col, tower.row, stableNumber(tower.cooldownMs), stableNumber(tower.health)]),
       units: this.state.units.map((unit) => [unit.id, unit.teamId, unit.type, stableNumber(unit.x), stableNumber(unit.y), stableNumber(unit.vx), stableNumber(unit.vy), stableNumber(unit.health), unit.isStuck]),
       spawners: this.state.spawners.map((spawner) => [spawner.teamId, spawner.type, spawner.level, stableNumber(spawner.progress), spawner.spawnCount]),
       projectiles: this.state.projectiles.map((projectile) => [projectile.id, projectile.teamId, projectile.type, stableNumber(projectile.x), stableNumber(projectile.y), stableNumber(projectile.vx), stableNumber(projectile.vy), stableNumber(projectile.lifeMs)]),

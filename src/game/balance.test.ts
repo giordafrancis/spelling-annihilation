@@ -10,7 +10,7 @@ describe('single-player combat balance', () => {
   })
 
   it('includes all sixteen original levels for every combat tower', () => {
-    expect(Object.values(TOWER_STATS).map((levels) => levels.length)).toEqual([16, 16, 16, 16])
+    expect(Object.entries(TOWER_STATS).filter(([type]) => type !== 'wall').map(([, levels]) => levels.length)).toEqual([16, 16, 16, 16])
     expect(getMaxTowerLevel('bolt')).toBe(16)
     expect(getTowerStats({ type: 'bolt', level: 16 })).toEqual({ range: 512, cooldownMs: 60, damage: 52, bulletSpeed: 710, threat: 24.7 })
     expect(getTowerStats({ type: 'spray', level: 16 })).toMatchObject({ range: 522, cooldownMs: 278, damage: 13, pelletCount: 18 })

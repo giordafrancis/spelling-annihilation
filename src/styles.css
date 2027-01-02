@@ -37,7 +37,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hero-monster-right { right: -40px; top: 110px; transform: scaleX(-1) rotate(-8deg); filter: invert(1) drop-shadow(0 38px 32px rgba(0,0,0,.45)); }
 .versus-badge { position: absolute; z-index: 2; top: 270px; left: 48%; display: grid; place-items: center; width: 104px; height: 104px; border: 6px solid #f8f1d6; border-radius: 50%; color: #f8f1d6; background: #ee554c; font: 900 38px 'Chakra Petch'; transform: rotate(-8deg); box-shadow: 10px 12px 0 rgba(0,0,0,.22); }
 .game-shell { min-height: 100vh; padding: 9px 12px 12px; background: radial-gradient(circle at 50% -20%, #24583f, #07150f 57%); }
-.game-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) 44px; align-items: center; gap: 8px; max-width: 1540px; margin: 0 auto 7px; }
+.game-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 8px; max-width: 1540px; margin: 0 auto 7px; }
 .mini-brand { display: flex; align-items: center; gap: 9px; font: 800 13px/.9 'Chakra Petch'; text-transform: uppercase; }
 .mini-brand > span { width: 38px; height: 38px; border-radius: 7px; font-size: 18px; box-shadow: 3px 3px 0 #c96728; }
 .player-hud { display: grid; grid-template-columns: 1fr minmax(105px, .8fr); align-items: center; gap: 12px; min-height: 52px; border: 1px solid var(--line); padding: 6px 11px; background: rgba(10,27,20,.94); }
@@ -46,7 +46,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .base-health > div { height: 8px; overflow: hidden; background: #07110d; }.base-health > div span { display: block; height: 100%; background: var(--solar); transition: width .25s; }.player-hud.lunar .base-health > div span { margin-left: auto; background: var(--lunar); }
 .base-health > strong { display: block; margin-top: 3px; color: #a8b7ad; font-size: 12px; }
 .match-clock { text-align: center; }.match-clock::before { content: 'BATTLE'; display: block; color: var(--solar); font-size: 11px; font-weight: 900; letter-spacing: .16em; }.match-clock.is-overtime::before { content: 'OVERTIME'; color: #ff8a70; }.match-clock span { display: block; font: 800 21px 'Chakra Petch'; }.match-clock small { display: block; overflow: hidden; color: #728078; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
-.exit-button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.04); font-size: 20px; cursor: pointer; }
+.header-buttons { display: flex; gap: 6px; }.header-buttons button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.04); font-size: 20px; cursor: pointer; }
 .arena-layout { display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; align-items: stretch; gap: 5px; max-width: 1540px; margin: auto; }
 .battle-stage { position: relative; min-width: 0; overflow: hidden; border: 1px solid rgba(248,241,214,.2); background: #173d2c; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
 .battle-canvas { display: block; width: 100%; aspect-ratio: 2080 / 720; cursor: crosshair; }
@@ -170,7 +170,8 @@ button:disabled { cursor: default; }
 }
 @media (max-width: 700px) {
   .setup-card { padding: 24px 18px; }.setup-fields { grid-template-columns: minmax(0, 1fr); }.brand-mark { width: 56px; height: 56px; font-size: 26px; }
-  .game-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 44px; }.mini-brand { display: none; }.player-hud { display: block; }
+  .friend { grid-template-columns: minmax(0, 1fr) auto; }.friend h2 + button { grid-column: 1 / -1; }
+  .game-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }.header-buttons { flex-direction: column; }.header-buttons button { height: 40px; }.mini-brand { display: none; }.player-hud { display: block; }
   .arena-layout { grid-template-columns: 58px minmax(0, 1fr) 58px; }.battle-stage { overflow-x: auto; }.battle-canvas { width: 900px; margin: 0; }.launch-arrow { display: none; }
   .guide { grid-template-columns: auto minmax(0, 1fr); }.guide-copy { grid-column: 1 / -1; grid-row: 2; }.guide-actions { justify-self: end; }.guide-tower .battle-stage::after { right: auto; width: 450px; }.guide-tower .battle-stage::before { top: 58px; left: 104px; }
   .tower-picker { flex-wrap: wrap; }.deck-title { width: 100%; flex-basis: 100%; }.tower-card { flex-basis: 45%; }

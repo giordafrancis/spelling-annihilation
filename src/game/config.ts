@@ -36,6 +36,7 @@ export const TOWER_META: Record<TowerType, {
   spray: { name: 'Spray Tower', shortName: 'Spray', sprite: assetUrl('sprites/turret_cluster.png'), range: 138, damage: 8, cooldownMs: 1000, challenge: 1, colour: '#ff9f43' },
   missile: { name: 'Missile Tower', shortName: 'Missile', sprite: assetUrl('sprites/turret_sidewinder.png'), range: 180, damage: 24, cooldownMs: 920, challenge: 2, colour: '#9bd9ff' },
   cluster: { name: 'Cluster Tower', shortName: 'Cluster', sprite: assetUrl('sprites/turrent_cluster_bomb.png'), range: 170, damage: 19, cooldownMs: 1600, challenge: 3, colour: '#ff79c8' },
+  wall: { name: 'Wall', shortName: 'Wall', sprite: assetUrl('sprites/wall.png'), range: 0, damage: 0, cooldownMs: 0, challenge: 1, colour: '#d5cfc0' },
 }
 
 export interface TowerLevelStats {
@@ -128,6 +129,7 @@ export const TOWER_STATS: Record<TowerType, TowerLevelStats[]> = {
     { range: 664, cooldownMs: 1240, damage: 153, bulletSpeed: 628, explosionRadius: 246, fragmentCount: 23, fragmentDamage: 27, threat: 45.1 },
     { range: 714, cooldownMs: 1260, damage: 169, bulletSpeed: 668, explosionRadius: 264, fragmentCount: 24, fragmentDamage: 29, threat: 49.6 },
   ],
+  wall: [{ range: 0, cooldownMs: 0, damage: 0, threat: 0 }],
 }
 
 export const getTowerStats = (tower: { type: TowerType; level: number }) =>
@@ -140,6 +142,7 @@ const TOWER_UPGRADE_CHALLENGES: Record<TowerType, number[]> = {
   spray: [1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
   missile: [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
   cluster: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+  wall: [],
 }
 
 export const getTowerUpgradeChallenge = (type: TowerType, nextLevel: number) => {
@@ -166,6 +169,11 @@ export const MONSTER_META: Record<MonsterType, {
 }
 
 export const TOWER_TYPES = Object.keys(TOWER_META) as TowerType[]
+/**
+ * Each monster hitting a wall takes its baseDamage off it every second: a wall lasts one Nibble 15 seconds,
+ * one Zapper 6, and one Chomper or Mega Moo 2.5.
+ */
+export const WALL_HEALTH = 30
 export const MONSTER_TYPES = Object.keys(MONSTER_META) as MonsterType[]
 
 export const BALANCE_RULES = {

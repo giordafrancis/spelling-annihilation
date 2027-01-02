@@ -1,7 +1,7 @@
 export type TeamId = 'solar' | 'lunar'
 export type Side = 'left' | 'right'
 export type WordListId = 'mixed' | 'common' | 'year34' | 'year56' | 'grownups' | 'expert' | 'custom'
-export type TowerType = 'bolt' | 'spray' | 'missile' | 'cluster'
+export type TowerType = 'bolt' | 'spray' | 'missile' | 'cluster' | 'wall'
 export type MonsterType = 'scout' | 'runner' | 'brute' | 'titan'
 
 export interface PlayerProfile {
@@ -28,6 +28,8 @@ export interface TowerState {
   col: number
   row: number
   cooldownMs: number
+  /** Walls only. Nothing else can be damaged. */
+  health?: number
 }
 
 export interface UnitState {

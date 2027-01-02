@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { assetUrl, baseCell, baseCentre, cellCentre, cellHeight, cellWidth, getTowerStats, isBaseFootprintCell, isCellOnTeamSide, MONSTER_META, TEAM_META, terrainAt, TOWER_META, WORLD } from '../game/config'
+import { assetUrl, baseCell, baseCentre, cellCentre, cellHeight, cellWidth, getTowerStats, isBaseFootprintCell, isCellOnTeamSide, MONSTER_META, TEAM_META, terrainAt, TOWER_META, WALL_HEALTH, WORLD } from '../game/config'
 import { CanvasProjectileEffects } from '../game/canvasProjectileEffects'
 import { isSpeaking } from '../speech'
 import type { GameSnapshot, MonsterType, ProjectileState, TeamId, TowerType, UnitState } from '../game/types'
@@ -8,6 +8,7 @@ interface Props {
   snapshot: GameSnapshot
   localTeamId: TeamId
   selectedTower: TowerType
+  monsterSounds: boolean
   onGridClick: (col: number, row: number) => void
 }
 
@@ -23,6 +24,9 @@ interface RenderUnit {
 }
 
 interface RenderTower {
+  x: number
+  y: number
+  teamId: TeamId
   bornAt: number
   level: number
   pulseUntil: number
@@ -97,7 +101,7 @@ function easeOutBack(t: number) {
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 }
 
-export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }: Props) {
+export function GameCanvas({ snapshot, localTeamId, selectedTower, monsterSounds, onGridClick }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const snapshotRef = useRef(snapshot)
   const receivedAtRef = useRef(0)
@@ -108,6 +112,7 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
   const seenExplosionIdsRef = useRef(new Set<number>())
   const hoverRef = useRef<{ col: number; row: number } | null>(null)
   const selectedTowerRef = useRef(selectedTower)
+  const monsterSoundsRef = useRef(monsterSounds)
   const baseHealthRef = useRef({ solar: snapshot.teams.solar.baseHealth, lunar: snapshot.teams.lunar.baseHealth })
   const baseHitUntilRef = useRef({ solar: 0, lunar: 0 })
   const effectIdRef = useRef(1)
@@ -117,6 +122,10 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
   useEffect(() => {
     selectedTowerRef.current = selectedTower
   }, [selectedTower])
+
+  useEffect(() => {
+    monsterSoundsRef.current = monsterSounds
+  }, [monsterSounds])
 
   useEffect(() => {
     const now = performance.now()
@@ -221,6 +230,7 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
     }
 
     const playImpactSound = (death = false) => {
+      if (!monsterSoundsRef.current) return
       if (isSpeaking()) return
       const now = performance.now()
       if (now - soundAtRef.current < 115) return
@@ -272,13 +282,17 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
       const towerIds = new Set(current.towers.map((tower) => tower.id))
       for (const tower of current.towers) {
         const render = renderTowersRef.current.get(tower.id)
-        if (!render) renderTowersRef.current.set(tower.id, { bornAt: now, level: tower.level, pulseUntil: 0 })
+        if (!render) renderTowersRef.current.set(tower.id, { ...cellCentre(tower.col, tower.row), teamId: tower.teamId, bornAt: now, level: tower.level, pulseUntil: 0 })
         else if (tower.level > render.level) {
           render.level = tower.level
           render.pulseUntil = now + 520
         }
       }
-      for (const towerId of renderTowersRef.current.keys()) if (!towerIds.has(towerId)) renderTowersRef.current.delete(towerId)
+      for (const [towerId, render] of renderTowersRef.current) {
+        if (towerIds.has(towerId)) continue
+        addEffect('death', render.x, render.y, render.teamId, TOWER_META.wall.colour, now)
+        renderTowersRef.current.delete(towerId)
+      }
 
       const currentProjectiles = new Map(current.projectiles.map((projectile) => [projectile.id, projectile]))
       if (current.projectiles.some((projectile) => projectile.type !== 'fragment' && !priorProjectileIdsRef.current.has(projectile.id))) playShotSound()
@@ -330,6 +344,14 @@ export function GameCanvas({ snapshot, localTeamId, selectedTower, onGridClick }
         // The source turret art points left. Solar defends against monsters moving
         // right, so its turrets face right; lunar turrets retain the native direction.
         drawSprite(ctx, TOWER_META[tower.type].sprite, point.x, point.y, 56, tower.teamId !== localTeamId, tower.teamId === 'solar', 0, birthScale * pulse, birthScale / pulse)
+        if (tower.type === 'wall') {
+          const health = (tower.health ?? WALL_HEALTH) / WALL_HEALTH
+          if (health < 1) {
+            ctx.fillStyle = 'rgba(12,20,15,.88)'; ctx.fillRect(point.x - 20, point.y - 27, 40, 6)
+            ctx.fillStyle = health > .45 ? '#66d17a' : '#e85d75'; ctx.fillRect(point.x - 19, point.y - 26, 38 * health, 4)
+          }
+          continue
+        }
         ctx.fillStyle = '#101614'
         const markerColumns = 4
         const markerSpacing = 5

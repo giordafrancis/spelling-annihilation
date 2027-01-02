@@ -87,6 +87,17 @@ describe('two-player matches', () => {
     expect(host.engine.snapshot().towers).toHaveLength(1)
     expect(guest.engine.latestChecksum()).toEqual(host.engine.latestChecksum())
   })
+  it('keeps walls, and the damage to them, the same on both sides', async () => {
+    const { host, guest } = await startBattle()
+    for (let row = 0; row < 12; row += 1) host.match.play({ kind: 'buildTower', teamId: 'solar', type: 'wall', col: 14, row })
+    guest.match.play({ kind: 'upgradeSpawner', teamId: 'lunar', type: 'brute' })
+    for (let turn = 0; turn < 1500; turn += 1) { host.step(1); guest.step(1) }
+    const walls = host.engine.snapshot().towers
+    expect(walls.length).toBeGreaterThan(0)
+    expect(walls.length < 8 || walls.some((wall) => wall.health! < 30)).toBe(true)
+    expect(guest.engine.latestChecksum()).toEqual(host.engine.latestChecksum())
+    expect(guest.engine.snapshot().towers).toEqual(walls)
+  })
   it('catches up a device that fell behind', async () => {
     const { host, guest } = await startBattle()
     host.match.play({ kind: 'upgradeSpawner', teamId: 'solar', type: 'scout' })

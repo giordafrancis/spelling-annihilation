@@ -15,10 +15,12 @@ export interface Settings {
   hearOnly: boolean
   /** The walk-through has been finished or skipped. */
   guideSeen: boolean
+  /** The noises monsters make when they are hit. */
+  monsterSounds: boolean
 }
 
 export const SETTINGS_KEY = 'spelling-annihilation-settings-v1'
-const DEFAULTS: Settings = { name: '', wordList: 'mixed', customWords: '', rival: 'gentle', flashScale: 1, extraLetters: false, tough: false, hearOnly: false, guideSeen: false }
+const DEFAULTS: Settings = { name: '', wordList: 'mixed', customWords: '', rival: 'gentle', flashScale: 1, extraLetters: false, tough: false, hearOnly: false, guideSeen: false, monsterSounds: true }
 
 export function loadSettings(profile = ''): Settings {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(profileKey(SETTINGS_KEY, profile)) || '{}') } } catch { return DEFAULTS }

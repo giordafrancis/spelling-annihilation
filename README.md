@@ -1,9 +1,7 @@
 # Spelling Annihilation
 
 A spelling version of [Arithmetic Annihilation: multiplayer](https://github.com/RobinL/arithmetic_annihilation_multiplayer) by Robin Linacre.
-The battle engine, map, artwork and sounds come from that project and are used here with Robin's permission. This version is free and non-commercial.
-
-Neither project has a licence file, so please ask before reusing the code, artwork or sounds.
+The battle engine, map, artwork and sounds come from that project and are used under the MIT licence in `LICENSE`, with Robin's agreement. This version is free and non-commercial.
 
     npm install
     npm run dev
@@ -14,6 +12,7 @@ Every push to `main` is tested, built and published to GitHub Pages by `.github/
 
 - `src/game/words.ts`: the Year 3/4, Year 5/6 and common exception word lists, checked against [English Appendix 1](https://assets.publishing.service.gov.uk/media/5a7de93840f0b62305b7f8ee/PRIMARY_national_curriculum_-_English_220714.pdf)
 - `src/game/spelling.ts`: choosing words, bringing missed words back, and checking learnt words again after 1, 3, 7, 14, 30 and 60 days
+- `src/game/config.ts`: the numbers for towers, walls and monsters
 - `src/profiles.ts`: up to 10 players, each with their own settings and word progress, saved in this browser only
 - `src/components/SpellingModal.tsx`: the flash and spell screen
 - `src/components/WordListDialog.tsx`: the pop-up showing every word in a list and its source

@@ -9,6 +9,8 @@ const TERRAIN_COST = { grass: 1.15, tarmac: .72, tree: Number.POSITIVE_INFINITY 
 export const TERRAIN_SPEED = { grass: .92, tarmac: 1.22, tree: 0 }
 const THREAT_WEIGHT = 5.2
 const MAX_THREAT = 18
+/** So high that monsters only break through walls when there is no way round them. */
+const WALL_COST = 10_000
 
 export function inBounds(col: number, row: number) {
   return col >= 0 && row >= 0 && col < WORLD.cols && row < WORLD.rows
@@ -34,10 +36,16 @@ function neighbors(cell: Cell) {
   return result
 }
 
-function canStep(from: Cell, to: Cell) {
+/** The wall in the way of this team's monsters. They pass through their own side's walls, and shots fly over all of them. */
+export function wallAt(movingTeam: TeamId, towers: TowerState[], cell: Cell) {
+  return towers.find((tower) => tower.type === 'wall' && tower.teamId !== movingTeam && tower.col === cell.col && tower.row === cell.row)
+}
+
+function canStep(from: Cell, to: Cell, walls: boolean[][]) {
   if (isBlocked(to.col, to.row)) return false
   if (from.col === to.col || from.row === to.row) return true
-  return !isBlocked(from.col, to.row) && !isBlocked(to.col, from.row)
+  // No slipping diagonally past the corner of a tree or a wall.
+  return [to, from, { col: from.col, row: to.row }, { col: to.col, row: from.row }].every(({ col, row }) => !isBlocked(col, row) && !walls[row][col])
 }
 
 export function raycastCells(from: Point, to: Point): Cell[] {
@@ -80,7 +88,7 @@ export function hasLineOfSight(from: Point, to: Point) {
 function threatGrid(movingTeam: TeamId, towers: TowerState[]) {
   const threat = Array.from({ length: WORLD.rows }, () => Array(WORLD.cols).fill(0) as number[])
   for (const tower of towers) {
-    if (tower.teamId === movingTeam) continue
+    if (tower.teamId === movingTeam || tower.type === 'wall') continue
     const stats = getTowerStats(tower)
     const origin = cellCentre(tower.col, tower.row)
     const colRadius = Math.ceil(stats.range / cellWidth)
@@ -105,6 +113,8 @@ export function buildFlowField(movingTeam: TeamId, towers: TowerState[], ignoreT
   const costs = Array.from({ length: WORLD.rows }, () => Array(WORLD.cols).fill(Number.POSITIVE_INFINITY) as number[])
   const direction = Array.from({ length: WORLD.rows }, () => Array.from({ length: WORLD.cols }, () => ({ x: 0, y: 0 })))
   const threat = ignoreThreat ? Array.from({ length: WORLD.rows }, () => Array(WORLD.cols).fill(0) as number[]) : threatGrid(movingTeam, towers)
+  const walls = Array.from({ length: WORLD.rows }, () => Array(WORLD.cols).fill(false) as boolean[])
+  for (const tower of towers) if (tower.type === 'wall' && tower.teamId !== movingTeam) walls[tower.row][tower.col] = true
   const queue: { cell: Cell; cost: number }[] = []
   for (let row = target.row - 1; row <= target.row + 1; row += 1) {
     for (let col = target.col - 1; col <= target.col + 1; col += 1) {
@@ -117,9 +127,9 @@ export function buildFlowField(movingTeam: TeamId, towers: TowerState[], ignoreT
     const current = queue.splice(cheapest, 1)[0]
     if (current.cost !== costs[current.cell.row][current.cell.col]) continue
     for (const next of neighbors(current.cell)) {
-      if (!canStep(current.cell, next)) continue
+      if (!canStep(current.cell, next, walls)) continue
       const diagonal = next.col !== current.cell.col && next.row !== current.cell.row
-      const cost = current.cost + (TERRAIN_COST[terrainAt(next.col, next.row)] + threat[next.row][next.col]) * (diagonal ? Math.SQRT2 : 1)
+      const cost = current.cost + (TERRAIN_COST[terrainAt(next.col, next.row)] + threat[next.row][next.col]) * (diagonal ? Math.SQRT2 : 1) + (walls[next.row][next.col] ? WALL_COST : 0)
       if (cost < costs[next.row][next.col]) { costs[next.row][next.col] = cost; queue.push({ cell: next, cost }) }
     }
   }
@@ -129,7 +139,7 @@ export function buildFlowField(movingTeam: TeamId, towers: TowerState[], ignoreT
       let best = { col, row }
       let bestCost = costs[row][col]
       for (const next of neighbors({ col, row })) {
-        if (canStep({ col, row }, next) && costs[next.row][next.col] < bestCost) { best = next; bestCost = costs[next.row][next.col] }
+        if (canStep({ col, row }, next, walls) && costs[next.row][next.col] < bestCost) { best = next; bestCost = costs[next.row][next.col] }
       }
       const dx = best.col - col
       const dy = best.row - row
